@@ -157,7 +157,7 @@ function ProductGallery({
     <div className="flex flex-col gap-4 h-full">
       {/* Main image */}
       <div
-        className="relative rounded-2xl overflow-hidden border border-white/10 flex-1"
+        className="relative rounded-2xl overflow-hidden border border-[#163791]/10 flex-1"
         style={{ minHeight: 280 }}
       >
         <AnimatePresence mode="wait">
@@ -188,16 +188,16 @@ function ProductGallery({
             <button
               onClick={prev}
               aria-label="Previous image"
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full border border-white/10 bg-black/40 backdrop-blur flex items-center justify-center hover:bg-black/60 transition-colors"
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full border border-white/20 bg-white/70 backdrop-blur flex items-center justify-center hover:bg-white/90 transition-colors shadow-md"
             >
-              <ChevronLeft className="w-4 h-4 text-white" />
+              <ChevronLeft className="w-4 h-4 text-[#1a2236]" />
             </button>
             <button
               onClick={next}
               aria-label="Next image"
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full border border-white/10 bg-black/40 backdrop-blur flex items-center justify-center hover:bg-black/60 transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full border border-white/20 bg-white/70 backdrop-blur flex items-center justify-center hover:bg-white/90 transition-colors shadow-md"
             >
-              <ChevronRight className="w-4 h-4 text-white" />
+              <ChevronRight className="w-4 h-4 text-[#1a2236]" />
             </button>
           </>
         )}
@@ -213,7 +213,7 @@ function ProductGallery({
               style={{
                 width: i === active ? 20 : 6,
                 height: 6,
-                background: i === active ? color : "rgba(255,255,255,0.3)",
+                background: i === active ? color : "rgba(22,55,145,0.2)",
               }}
             />
           ))}
@@ -229,7 +229,7 @@ function ProductGallery({
               onClick={() => setActive(i)}
               className="relative rounded-xl overflow-hidden border-2 transition-all duration-200"
               style={{
-                borderColor: i === active ? color : "rgba(255,255,255,0.07)",
+                borderColor: i === active ? color : "rgba(22,55,145,0.1)",
                 opacity: i === active ? 1 : 0.55,
               }}
             >
@@ -264,7 +264,7 @@ function ProductBlock({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.08 }}
       transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-      className="relative rounded-3xl border border-white/5 bg-white/[0.02] overflow-hidden mb-20 last:mb-0"
+      className="relative rounded-3xl border border-[#163791]/10 bg-white shadow-lg shadow-black/[0.03] overflow-hidden mb-20 last:mb-0"
     >
       {/* Top accent bar */}
       <div
@@ -284,7 +284,7 @@ function ProductBlock({
           {/* Header */}
           <div className="flex items-center gap-4 mb-6">
             <div
-              className="w-14 h-14 rounded-2xl flex items-center justify-center border border-white/10 flex-shrink-0"
+              className="w-14 h-14 rounded-2xl flex items-center justify-center border border-[#163791]/10 flex-shrink-0"
               style={{ background: `${product.color}15` }}
             >
               <Icon className="w-7 h-7" style={{ color: product.color }} />
@@ -375,8 +375,8 @@ function ProductBlock({
             className="rounded-2xl p-5 border mb-8 relative overflow-hidden"
             style={{
               borderColor: `${product.color}45`,
-              background: `linear-gradient(135deg, ${product.color}12 0%, rgba(6,10,25,0.7) 100%)`,
-              boxShadow: `0 4px 24px ${product.color}12, inset 0 1px 0 ${product.color}20`,
+              background: `linear-gradient(135deg, ${product.color}08 0%, rgba(245,247,252,0.95) 100%)`,
+              boxShadow: `0 4px 24px ${product.color}10, inset 0 1px 0 rgba(255,255,255,0.8)`,
             }}
           >
             {/* Top accent bar */}
@@ -396,13 +396,13 @@ function ProductBlock({
               </p>
               <span
                 className="text-4xl font-black leading-none select-none"
-                style={{ color: product.color, opacity: 0.18, fontFamily: "Georgia, serif" }}
+                style={{ color: product.color, opacity: 0.25, fontFamily: "Georgia, serif" }}
               >
                 &ldquo;
               </span>
             </div>
 
-            <p className="text-sm leading-relaxed" style={{ color: "rgba(255,255,255,0.72)" }}>
+            <p className="text-sm leading-relaxed" style={{ color: "#3a4560" }}>
               <span style={{ color: product.color, fontWeight: 700 }}>&ldquo;</span>
               {product.caseStudy}
               <span style={{ color: product.color, fontWeight: 700 }}>&rdquo;</span>
@@ -486,11 +486,11 @@ export default function Products() {
                 <a
                   key={p.id}
                   href={`#${p.id}`}
-                  className="px-5 py-2.5 rounded-full text-sm font-semibold border transition-all duration-300 hover:scale-105 text-white"
+                  className="px-5 py-2.5 rounded-full text-sm font-semibold border transition-all duration-300 hover:scale-105"
                   style={{
-                    color: "rgba(255,255,255,0.7)",
-                    borderColor: "rgba(98,170,222,0.3)",
-                    background: "rgba(98,170,222,0.08)",
+                    color: "#1a2236",
+                    borderColor: "rgba(22,55,145,0.25)",
+                    background: "rgba(22,55,145,0.06)",
                   }}
                   onMouseEnter={e => {
                     (e.currentTarget as HTMLElement).style.color = p.color;
@@ -498,9 +498,9 @@ export default function Products() {
                     (e.currentTarget as HTMLElement).style.background = p.color + "15";
                   }}
                   onMouseLeave={e => {
-                    (e.currentTarget as HTMLElement).style.color = "rgba(255,255,255,0.7)";
-                    (e.currentTarget as HTMLElement).style.borderColor = "rgba(98,170,222,0.3)";
-                    (e.currentTarget as HTMLElement).style.background = "rgba(98,170,222,0.08)";
+                    (e.currentTarget as HTMLElement).style.color = "#1a2236";
+                    (e.currentTarget as HTMLElement).style.borderColor = "rgba(22,55,145,0.25)";
+                    (e.currentTarget as HTMLElement).style.background = "rgba(22,55,145,0.06)";
                   }}
                 >
                   {p.name}
