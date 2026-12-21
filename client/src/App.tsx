@@ -44,8 +44,9 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ParticleBackground />
-      {/* 👇 Wrap all content in a main tag for proper layering */}
-      <main className="relative z-0 overflow-x-hidden w-full">
+      {/* Content sits in its own stacking context above the particle canvas
+          (canvas is fixed at z-index -1 and fades out below the hero). */}
+      <main className="relative z-0 isolate overflow-x-clip w-full bg-transparent">
         <ThemeProvider defaultTheme="light" storageKey="xyz-ui-theme">
           <TooltipProvider>
             <Toaster />

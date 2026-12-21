@@ -9,6 +9,29 @@ export default {
         lg: ".5625rem", /* 9px */
         md: ".375rem", /* 6px */
         sm: ".1875rem", /* 3px */
+        card: "var(--radius-card)", /* 20px */
+        panel: "var(--radius-panel)", /* 28px */
+        inset: "var(--radius-inset)", /* 14px — L2 panel */
+        media: "var(--radius-media)", /* 16px — video / image frame */
+      },
+      maxWidth: {
+        site: "var(--container)", /* 1152px */
+        "site-wide": "var(--container-wide)", /* 1280px */
+      },
+      boxShadow: {
+        card: "var(--shadow-card)",
+        "card-hover": "var(--shadow-card-hover)",
+        cta: "var(--shadow-cta)",
+        "cta-hover": "var(--shadow-cta-hover)",
+      },
+      transitionTimingFunction: {
+        "out-expo": "cubic-bezier(0.16, 1, 0.3, 1)",
+        brand: "cubic-bezier(0.16, 1, 0.3, 1)",
+      },
+      transitionDuration: {
+        fast: "200ms",
+        base: "350ms",
+        reveal: "600ms",
       },
       colors: {
         // Flat / base colors (regular buttons)
@@ -79,6 +102,30 @@ export default {
           foreground: "hsl(var(--sidebar-accent-foreground) / <alpha-value>)",
           border: "var(--sidebar-accent-border)"
         },
+        // Strict brand family — see the system comment at the top of index.css
+        brand: {
+          navy: "#163791",
+          "navy-hover": "#2F5FB3",
+          mid: "#2F5FB3",
+          sky: "#62AADE",
+          ink: "#1a2236",
+          body: "rgba(26, 34, 54, 0.72)",
+          muted: "rgba(26, 34, 54, 0.56)",
+          line: "rgba(22, 55, 145, 0.10)",
+          "line-strong": "rgba(22, 55, 145, 0.20)",
+          "line-inset": "rgba(22, 55, 145, 0.08)",
+          tint: "#f7f9fc", // L0 section wash
+          inset: "#f5f7fb", // L2 nested panel
+          chip: "#eef3fb", // chips + icon tiles
+          media: "#e6ebf5", // media frame border
+        },
+        // Products are NOT colour-coded: all map to brand navy.
+        product: {
+          vigil: "#163791",
+          wil: "#163791",
+          twin: "#163791",
+          erp: "#163791",
+        },
         status: {
           online: "rgb(34 197 94)",
           away: "rgb(245 158 11)",
@@ -100,6 +147,19 @@ export default {
         "accordion-up": {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
+        },
+        // Referenced by the animations below (were previously undefined)
+        fadeInUp: {
+          from: { opacity: "0", transform: "translateY(24px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        letterReveal: {
+          from: { opacity: "0", transform: "translateY(0.5em)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        gradientShift: {
+          "0%, 100%": { backgroundPosition: "0% 50%" },
+          "50%": { backgroundPosition: "100% 50%" },
         },
       },
       animation: {

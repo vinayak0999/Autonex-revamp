@@ -1,17 +1,26 @@
 import { useRef } from "react";
-import { gsap, ScrollTrigger, EASE_SPRING } from "@/lib/gsap";
+import { gsap } from "@/lib/gsap";
 import { useGSAP } from "@/hooks/useGSAP";
 
 const stats = [
   { value: 100, suffix: "%",  prefix: "", label: "ROI delivered in 3 months" },
-  { value: 20,  suffix: "+",  prefix: "", label: "Active factory deployments" },
-  { value: 40,  suffix: "%",  prefix: "", label: "Average reduction in operational costs" },
-  { value: 99,  suffix: "%+", prefix: "", label: "AI accuracy across all products" },
+  { value: 40,  suffix: "+",  prefix: "", label: "Clients across Indian industry" },
+  { value: 2,   suffix: "",   prefix: "", label: "Patents published" },
+  { value: 99,  suffix: "%+", prefix: "", label: "Detection accuracy in live deployments" },
 ];
 
 function formatNum(n: number) {
   return n >= 1000 ? n.toLocaleString() : String(n);
 }
+
+// Vertical dividers: 2-up grid on mobile (divider only between the pair),
+// 4-up from md (divider before every item except the first).
+const dividerClass = [
+  "",
+  "border-l",
+  "md:border-l",
+  "border-l",
+];
 
 export default function StatsStrip() {
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -19,59 +28,55 @@ export default function StatsStrip() {
   const lineBotRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
-    (ctx) => {
+    () => {
       if (!sectionRef.current) return;
+      const mm = gsap.matchMedia();
 
-      // Draw separator lines from center out
-      [lineTopRef.current, lineBotRef.current].forEach((el) => {
-        if (!el) return;
-        gsap.from(el, {
+      // Final values are rendered in the markup, so if JS motion is skipped
+      // (reduced motion, or the trigger never fires) the real numbers show.
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const section = sectionRef.current!;
+        const items = Array.from(section.querySelectorAll<HTMLElement>(".stat-item"));
+
+        const tl = gsap.timeline({
+          defaults: { ease: "power3.out" },
+          scrollTrigger: { trigger: section, start: "top 80%", toggleActions: "play none none none" },
+        });
+
+        // Separator lines draw from centre
+        tl.from([lineTopRef.current, lineBotRef.current], {
           scaleX: 0,
           transformOrigin: "center",
-          duration: 1.2,
-          ease: "power3.out",
-          scrollTrigger: { trigger: sectionRef.current, start: "top 85%", once: true },
+          duration: 0.8,
+        }, 0);
+
+        // Cards rise in together with a tight stagger
+        tl.from(items, { y: 24, opacity: 0, duration: 0.6, stagger: 0.08 }, 0.05);
+
+        // Count numbers up from 0 to their real value
+        items.forEach((item, i) => {
+          const numEl = item.querySelector<HTMLElement>(".stat-num");
+          if (!numEl) return;
+          const obj = { val: 0 };
+          numEl.textContent = "0";
+          tl.to(obj, {
+            val: stats[i].value,
+            duration: 1,
+            onUpdate: () => {
+              numEl.textContent = formatNum(Math.round(obj.val));
+            },
+          }, 0.1 + i * 0.08);
         });
+
+        return () => {
+          items.forEach((item, i) => {
+            const numEl = item.querySelector<HTMLElement>(".stat-num");
+            if (numEl) numEl.textContent = formatNum(stats[i].value);
+          });
+        };
       });
 
-      // Animate each stat card
-      const items = sectionRef.current?.querySelectorAll(".stat-item");
-      items?.forEach((item, i) => {
-        const dir = i % 2 === 0 ? -40 : 40;
-        const numEl = item.querySelector(".stat-num");
-        const prefixEl = item.querySelector(".stat-prefix");
-        const suffixEl = item.querySelector(".stat-suffix");
-        const labelEl = item.querySelector(".stat-label");
-
-        const target = stats[i].value;
-        const obj = { val: 0 };
-
-        ScrollTrigger.create({
-          trigger: sectionRef.current,
-          start: "top 80%",
-          once: true,
-          onEnter: () => {
-            // Slide in card
-            gsap.from(item, { x: dir, opacity: 0, duration: 0.8, delay: i * 0.1, ease: "power3.out" });
-
-            // Number count up with elastic overshoot
-            gsap.to(obj, {
-              val: target,
-              duration: 1.8,
-              delay: i * 0.12 + 0.3,
-              ease: EASE_SPRING,
-              onUpdate: () => {
-                if (numEl) numEl.textContent = formatNum(Math.round(obj.val));
-              },
-            });
-
-            // Prefix/suffix fade
-            if (prefixEl) gsap.from(prefixEl, { opacity: 0, duration: 0.5, delay: i * 0.12 + 0.6 });
-            if (suffixEl) gsap.from(suffixEl, { opacity: 0, duration: 0.5, delay: i * 0.12 + 0.8 });
-            if (labelEl) gsap.from(labelEl, { y: 12, opacity: 0, duration: 0.5, delay: i * 0.12 + 0.7, ease: "power2.out" });
-          },
-        });
-      });
+      return () => mm.revert();
     },
     sectionRef,
     []
@@ -80,33 +85,27 @@ export default function StatsStrip() {
   return (
     <section ref={sectionRef} className="relative py-12 md:py-16 overflow-hidden">
       {/* Separator lines */}
-      <div ref={lineTopRef} className="absolute inset-x-0 top-0 h-px" style={{ background: "linear-gradient(to right, transparent, rgba(22,55,145,0.15), transparent)" }} />
-      <div ref={lineBotRef} className="absolute inset-x-0 bottom-0 h-px" style={{ background: "linear-gradient(to right, transparent, rgba(22,55,145,0.15), transparent)" }} />
+      <div ref={lineTopRef} className="absolute inset-x-0 top-0 h-px" style={{ background: "rgba(22,55,145,0.10)" }} />
+      <div ref={lineBotRef} className="absolute inset-x-0 bottom-0 h-px" style={{ background: "rgba(22,55,145,0.10)" }} />
 
-      {/* Ambient glow */}
-      <div className="absolute inset-0 pointer-events-none" style={{ background: "linear-gradient(to right, transparent, rgba(98,170,222,0.03), transparent)" }} />
-
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-[rgba(22,55,145,0.1)]">
+      <div className="container-wide relative">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-y-10 md:gap-y-0">
           {stats.map((stat, i) => (
             <div
               key={i}
-              className="stat-item flex flex-col items-center text-center px-6 py-4 group"
+              className={`stat-item flex flex-col items-center text-center px-3 sm:px-6 py-2 md:py-4 border-[rgba(22,55,145,0.10)] ${dividerClass[i]}`}
             >
-              <div className="text-4xl md:text-5xl font-medium tracking-tight mb-2 leading-none">
-                <span className="stat-prefix text-[rgba(30,40,80,0.6)] text-2xl md:text-3xl font-semibold">{stat.prefix}</span>
-                <span
-                  className="stat-num bg-gradient-to-br from-[#163791] to-[#62AADE] bg-clip-text text-transparent"
-                >
-                  0
-                </span>
-                <span
-                  className="stat-suffix bg-gradient-to-br from-[#163791] to-[#62AADE] bg-clip-text text-transparent"
-                >
+              <div className="font-title text-4xl md:text-5xl font-semibold tracking-[-0.025em] mb-3 leading-none tabular-nums whitespace-nowrap">
+                {stat.prefix && (
+                  <span className="text-2xl md:text-3xl font-semibold" style={{ color: "rgba(26,34,54,0.72)" }}>{stat.prefix}</span>
+                )}
+                {/* Number + suffix in one solid brand navy — metrics are never colour-coded */}
+                <span style={{ color: "#163791" }}>
+                  <span className="stat-num">{formatNum(stat.value)}</span>
                   {stat.suffix}
                 </span>
               </div>
-              <p className="stat-label text-sm md:text-base font-medium leading-snug max-w-[160px]" style={{ color: "rgba(30,40,80,0.7)" }}>
+              <p className="stat-label text-sm md:text-base font-medium leading-snug max-w-[12rem] [text-wrap:balance]" style={{ color: "rgba(26,34,54,0.72)" }}>
                 {stat.label}
               </p>
             </div>

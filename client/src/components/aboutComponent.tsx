@@ -1,17 +1,15 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { ArrowUpRight, Eye, Settings, Shield, Linkedin, Award } from "lucide-react";
-import { Section, SectionHeader } from "./motion/Section";
-import { StaggerChildren, SlideIn, serviceCardHover } from "./motion/Motion";
-import MagneticExplode from "./motion/MagneticExplode";
-import { motion } from "framer-motion";
+import { Eye, Settings, Shield, Linkedin, Award } from "lucide-react";
+import { motion, MotionConfig, type Variants } from "framer-motion";
+import type { ReactNode } from "react";
 
-const keyframesCSS = `
-  @keyframes rotateAurora { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
-  @keyframes spin-horizontal { from { transform: rotateX(75deg) rotateZ(0deg); } to { transform: rotateX(75deg) rotateZ(360deg); } }
-  @keyframes spin-vertical { from { transform: rotateY(75deg) rotateZ(0deg); } to { transform: rotateY(75deg) rotateZ(-360deg); } }
-  @keyframes pulse-out { 0% { transform: scale(0.3); opacity: 0.8; } 100% { transform: scale(1.2); opacity: 0; } }
-`;
+const EASE = [0.16, 1, 0.3, 1] as const;
+
+// Strict surface system (explicit so it holds regardless of shared-class retuning).
+// L1 card: white, 1px navy-10 border, 20px radius, soft navy shadow. Hover: lift 2px + navy-20 border.
+const CARD_L1 =
+  "rounded-[20px] border border-[rgba(22,55,145,0.10)] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04),0_8px_24px_rgba(22,55,145,0.06)] transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:border-[rgba(22,55,145,0.20)] hover:shadow-[0_1px_2px_rgba(16,24,40,0.05),0_12px_32px_rgba(22,55,145,0.10)] motion-reduce:hover:translate-y-0";
+const BODY = "text-[rgba(26,34,54,0.72)]";
+const MUTED = "text-[rgba(26,34,54,0.56)]";
 
 const services = [
   {
@@ -84,228 +82,169 @@ const credentials = [
   "25+ Factory Locations",
 ];
 
+// One shared reveal: opacity 0->1, y 24->0, 0.6s, once. MotionConfig below drops the
+// transform for users who prefer reduced motion.
+const item: Variants = {
+  hidden: { opacity: 0, y: 24 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
+};
+const group: Variants = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.08, delayChildren: 0.1 } },
+};
+const inView = { initial: "hidden", whileInView: "visible", viewport: { once: true, amount: 0.15 } } as const;
+
+// Same heading anatomy as the home sections and the About hero: eyebrow chip + two-tone title
+// (lead words in ink, emphasis word in the brand gradient). Wording is unchanged: `lead` + `emphasis`
+// reassemble the original heading text.
+function SubHead({
+  eyebrow,
+  lead,
+  emphasis,
+  subtitle,
+}: {
+  eyebrow: string;
+  lead: string;
+  emphasis: string;
+  subtitle?: string;
+}) {
+  return (
+    <motion.div variants={item} {...inView} className="section-head text-center max-w-3xl mx-auto !mb-10 md:!mb-14">
+      <span className="eyebrow">
+        {eyebrow}
+      </span>
+      <h2 className="section-title">
+        {lead} <span>{emphasis}</span>
+      </h2>
+      {subtitle && <p className="section-lead">{subtitle}</p>}
+    </motion.div>
+  );
+}
+
+function Block({ children, id }: { children: ReactNode; id?: string }) {
+  return <div id={id} className="mt-24 md:mt-32">{children}</div>;
+}
+
 export default function AboutComponent() {
   return (
-    <Section id="about" padding="xl">
-      <style>{keyframesCSS}</style>
-      <div className="mb-12 md:mb-16">
-        <SlideIn>
-          <SectionHeader
-            eyebrow="About Us"
-            title="Meet Autonex"
-            subtitle="We are a team of engineers, AI researchers, and industrial experts from IIT Bombay, LBS, and leading OEMs."
-            centered
-          />
-        </SlideIn>
-        {/* AI Animation directly under the subtitle */}
-        <div className="mt-10 sm:mt-12 flex justify-center">
-          <div className="relative w-40 h-40 sm:w-56 sm:h-56 md:w-72 md:h-72 pointer-events-none select-none">
-            <div className="absolute inset-0 animate-pulse" style={{ animationDelay: '0.5s' }}>
-              <svg className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="50%" cy="50%" r="35%" className="stroke-primary/10" strokeWidth="1" />
-                <circle cx="50%" cy="50%" r="25%" className="stroke-primary/10" strokeWidth="1" />
-              </svg>
-            </div>
-            <div className="absolute inset-[35%] rounded-full bg-gradient-to-br from-secondary/30 to-tertiary/20 shadow-[0_0_40px_8px_rgba(98,170,222,0.4)] animate-pulse border border-tertiary/30">
-              <div className="absolute inset-4 rounded-full bg-gradient-to-br from-secondary/40 to-tertiary/30 shadow-[inset_0_0_15px_rgba(98,170,222,0.5)] flex items-center justify-center text-tertiary font-medium text-3xl sm:text-4xl drop-shadow-[0_0_10px_rgba(98,170,222,0.6)]">AI</div>
-            </div>
-            <div className="absolute inset-[20%] border border-tertiary/30 rounded-full" style={{ transform: 'rotateX(75deg)', animation: 'spin-horizontal 10s linear infinite' }} />
-            <div className="absolute inset-[20%] border border-tertiary/30 rounded-full" style={{ transform: 'rotateY(75deg)', animation: 'spin-vertical 12s linear infinite' }} />
-            <div className="absolute inset-0 border border-tertiary/25 rounded-full" style={{ animation: 'pulse-out 3s ease-out infinite' }} />
-          </div>
-        </div>
-      </div>
+    <MotionConfig reducedMotion="user">
+    <section
+      id="about"
+      className="relative section-y"
+      style={{ paddingTop: "calc(var(--header-offset) + var(--section-y))" }}
+    >
+      <div className="container-site">
+        {/* Page header */}
+        <motion.div variants={group} initial="hidden" animate="visible" className="section-head !mb-0 text-center max-w-4xl mx-auto">
+          <motion.div variants={item}>
+            <span className="eyebrow">
+              About Us
+            </span>
+          </motion.div>
+          <motion.h1 variants={item} className="section-title">
+            Meet <span>Autonex</span>
+          </motion.h1>
+          <motion.p variants={item} className="section-lead">
+            We are a team of engineers, AI researchers, and industrial experts from IIT Bombay, LBS, and leading OEMs.
+          </motion.p>
+        </motion.div>
 
-      <div className="mb-24 md:mb-32">
-        <SlideIn>
-          <SectionHeader
-            title="Our Team"
-            subtitle="Passionate innovators driving the future of industrial intelligence"
-            titleClassName="text-3xl md:text-4xl"
-            subtitleClassName="text-base md:text-lg"
-          />
-        </SlideIn>
-
-        <StaggerChildren className="grid grid-cols-1 md:grid-cols-2 gap-8 justify-items-center">
-          {services.map((member, index) => {
-            return (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: false, amount: 0.2, margin: "0px 0px -10% 0px" }}
-                transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              >
-                <motion.div
-                  className="group"
-                >
-                  <Card className="group relative h-full overflow-hidden border border-secondary/30 bg-card/20 backdrop-blur-xl hover:border-tertiary/50 hover:bg-card/30 transition-all duration-500 max-w-xl w-full shadow-lg shadow-black/50 hover:shadow-secondary/20 hover:shadow-2xl">
-                    <CardContent className="p-0">
-                      <div className="p-8 text-center">
-                        <div className="flex justify-center mb-6">
-                          <img
-                            src={member.imageSrc}
-                            alt={member.name}
-                            className={`${(member.name === "Jaideep Singh" || member.name === "Nikhil Gawade") ? "w-56 h-56 rounded-xl" : "w-40 h-40 rounded-full"} object-cover shadow-md grayscale hover:grayscale-0 group-hover:grayscale-0 transition-[filter,transform] duration-500 ease-out will-change-transform group-hover:scale-105 border border-secondary/20`}
-                          />
-                        </div>
-                        <h3 className="text-3xl font-medium text-foreground mb-2 group-hover:text-tertiary transition-colors duration-300">{member.name}</h3>
-                        <div className="text-secondary font-semibold mb-6">{member.role}</div>
-                        <p className="text-foreground/70 text-lg leading-relaxed mb-6">{member.description}</p>
-                        {member.educationLines && (
-                          <div className="italic text-foreground/60 mb-8">
-                            {member.educationLines.map((line, i) => (
-                              <div key={i}>{line}</div>
-                            ))}
-                          </div>
-                        )}
-                        <Button asChild className="px-6 bg-secondary text-secondary-foreground hover:bg-secondary/90">
-                          <a href={member.linkedin} target="_blank" rel="noreferrer">
-                            <div className="inline-flex items-center gap-2">
-                              <Linkedin className="h-5 w-5" />
-                              LinkedIn Profile
-                            </div>
-                          </a>
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-
-              </motion.div>
-            );
-          })}
-        </StaggerChildren>
-      </div>
-
-      <div className="mt-16 md:mt-20 mb-24 md:mb-32" id="about-vision">
-        <SlideIn>
-          <SectionHeader
-            title="Our Vision"
-            //subtitle="Battle-tested workflows, experienced engineers, and rigorous QA."
-            titleClassName="text-3xl md:text-4xl"
-            subtitleClassName="text-base md:text-lg"
-          />
-        </SlideIn>
-
-        <StaggerChildren className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {additionalServices.map((service, index) => {
-            const Icon = service.icon;
-            return (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: false, amount: 0.2, margin: "0px 0px -10% 0px" }}
-                transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              >
-                <motion.div
-                  whileHover={{ y: -8, scale: 1.02 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-                  style={{ willChange: 'transform' }}
-                >
-                  <Card className="group relative h-full overflow-hidden border border-secondary/20 bg-card/40 backdrop-blur-md hover:border-secondary/30 hover:bg-card/50 transition-all duration-500">
-                    <CardHeader className="pb-6 relative">
-                      <div className="flex items-center justify-between mb-4">
-                        <motion.div
-                          className="w-16 h-16 rounded-xl bg-secondary/10 flex items-center justify-center group-hover:bg-secondary/15 transition-colors duration-300"
-                          whileHover={{ rotate: 10, scale: 1.1 }}
-                          transition={{ duration: 0.3 }}
-                        >
-                          <MagneticExplode>
-                            <Icon className="h-8 w-8 text-secondary" />
-                          </MagneticExplode>
-                        </motion.div>
-                        <motion.div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300" whileHover={{ x: 5, y: -5 }}>
-                          <ArrowUpRight className="h-6 w-6 text-secondary" />
-                        </motion.div>
-                      </div>
-                      <CardTitle className="text-xl text-card-foreground group-hover:text-secondary transition-colors duration-300">
-                        {service.title}
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="pt-0 space-y-6">
-                      <p className="text-muted-foreground leading-relaxed">{service.description}</p>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              </motion.div>
-            );
-          })}
-        </StaggerChildren>
-      </div>
-
-      {/* Advisors Section */}
-      <div className="mt-24 md:mt-32">
-        <SlideIn>
-          <SectionHeader
-            title="Technical Advisors"
-            subtitle="Guided by distinguished professors of IIT Bombay"
-            titleClassName="text-3xl md:text-4xl"
-            subtitleClassName="text-base md:text-lg"
-          />
-        </SlideIn>
-
-        <StaggerChildren className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-3xl mx-auto">
-          {advisors.map((advisor, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.6, delay: index * 0.15, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <div className="group relative h-full rounded-2xl border border-white/5 bg-white/[0.02] backdrop-blur-sm overflow-hidden transition-all duration-500 hover:bg-white/[0.05] hover:border-white/10 hover:shadow-2xl p-8 text-center">
-                {/* Top accent */}
-                <div
-                  className="absolute top-0 left-0 right-0 h-[2px] opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                  style={{ background: "linear-gradient(90deg, transparent, #62AADE, transparent)" }}
-                />
-
-                {/* Icon avatar */}
-                <div className="w-20 h-20 rounded-full mx-auto mb-6 flex items-center justify-center border-2 border-secondary/20 bg-secondary/10 group-hover:border-secondary/50 transition-colors duration-300">
-                  <Award className="w-9 h-9 text-secondary" />
+        {/* Team */}
+        <Block>
+          <SubHead eyebrow="Team" lead="Our" emphasis="Team" subtitle="Passionate innovators driving the future of industrial intelligence" />
+          <motion.div variants={group} {...inView} className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 max-w-5xl mx-auto">
+            {services.map((member, index) => (
+              <motion.div key={index} variants={item} className="h-full">
+                <div className={`group ${CARD_L1} h-full flex flex-col items-center text-center p-6 sm:p-8`}>
+                  <div className="mb-6 overflow-hidden rounded-[16px] bg-[#f5f7fb] ring-1 ring-inset ring-[#e6ebf5] relative">
+                    <img
+                      src={member.imageSrc}
+                      alt={member.name}
+                      loading="lazy"
+                      className="block w-44 h-44 sm:w-52 sm:h-52 object-cover object-[center_top] mix-blend-multiply grayscale group-hover:grayscale-0 transition-[filter] duration-reveal ease-brand"
+                    />
+                  </div>
+                  <h3 className="text-2xl md:text-[1.75rem] font-medium tracking-[-0.01em] text-[#1a2236] mb-1.5">{member.name}</h3>
+                  <div className="text-sm font-semibold uppercase tracking-[0.12em] text-[#163791] mb-5">{member.role}</div>
+                  <p className={`${BODY} text-base md:text-[17px] leading-[1.65] mb-5 max-w-md`}>{member.description}</p>
+                  {member.educationLines && (
+                    <div className={`text-sm italic ${MUTED} leading-relaxed mb-7`}>
+                      {member.educationLines.map((line, i) => (
+                        <div key={i}>{line}</div>
+                      ))}
+                    </div>
+                  )}
+                  <a href={member.linkedin} target="_blank" rel="noreferrer" className="btn-secondary mt-auto">
+                    <Linkedin className="h-4 w-4" aria-hidden="true" />
+                    LinkedIn Profile
+                  </a>
                 </div>
-
-                <h3 className="text-xl font-medium text-foreground mb-1 group-hover:text-[#62AADE] transition-colors duration-300">
-                  {advisor.name}
-                </h3>
-                <p className="text-secondary font-semibold text-sm mb-1">{advisor.title}</p>
-                <p className="text-foreground/40 text-xs font-medium uppercase tracking-wider mb-5">
-                  {advisor.affiliation}
-                </p>
-                <p className="text-foreground/55 text-sm leading-relaxed">
-                  {advisor.description}
-                </p>
-              </div>
-            </motion.div>
-          ))}
-        </StaggerChildren>
-      </div>
-
-      {/* Credential Bar */}
-      <motion.div
-        className="mt-20 md:mt-28"
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.3 }}
-        transition={{ duration: 0.6 }}
-      >
-        <div className="rounded-2xl border border-white/5 bg-white/[0.02] backdrop-blur-sm py-6 px-4">
-          <div className="flex flex-wrap justify-center items-center gap-x-8 gap-y-3">
-            {credentials.map((cred, i) => (
-              <div key={i} className="flex items-center gap-3">
-                <span className="text-sm md:text-base font-semibold text-foreground/70 tracking-wide">
-                  {cred}
-                </span>
-                {i < credentials.length - 1 && (
-                  <span className="hidden md:block w-1.5 h-1.5 rounded-full bg-secondary/50" />
-                )}
-              </div>
+              </motion.div>
             ))}
-          </div>
-        </div>
-      </motion.div>
-    </Section>
+          </motion.div>
+        </Block>
+
+        {/* Vision */}
+        <Block id="about-vision">
+          <SubHead eyebrow="Vision" lead="Our" emphasis="Vision" />
+          <motion.div variants={group} {...inView} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {additionalServices.map((service, index) => {
+              const Icon = service.icon;
+              return (
+                <motion.div key={index} variants={item} className="h-full">
+                  <div className={`group ${CARD_L1} h-full p-6 sm:p-7`}>
+                    <div className="w-12 h-12 rounded-xl bg-[#eef3fb] flex items-center justify-center mb-5">
+                      <Icon className="h-6 w-6 text-[#163791]" aria-hidden="true" />
+                    </div>
+                    <h3 className="text-xl font-medium tracking-[-0.01em] text-[#1a2236] mb-3">{service.title}</h3>
+                    <p className={`${BODY} text-[15px] leading-[1.65]`}>{service.description}</p>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </motion.div>
+        </Block>
+
+        {/* Advisors */}
+        <Block>
+          <SubHead eyebrow="Advisors" lead="Technical" emphasis="Advisors" subtitle="Guided by distinguished professors of IIT Bombay" />
+          <motion.div variants={group} {...inView} className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+            {advisors.map((advisor, index) => (
+              <motion.div key={index} variants={item} className="h-full">
+                <div className={`group ${CARD_L1} h-full p-6 sm:p-7`}>
+                  <div className="w-12 h-12 rounded-xl bg-[#eef3fb] flex items-center justify-center mb-5">
+                    <Award className="h-6 w-6 text-[#163791]" aria-hidden="true" />
+                  </div>
+                  <h3 className="text-xl font-medium tracking-[-0.01em] text-[#1a2236] mb-2">{advisor.name}</h3>
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#163791] mb-1">{advisor.title}</p>
+                  <p className="text-[rgba(26,34,54,0.56)] text-xs font-semibold uppercase tracking-[0.12em] mb-4">
+                    {advisor.affiliation}
+                  </p>
+                  <p className={`${BODY} text-[15px] leading-[1.65]`}>{advisor.description}</p>
+                </div>
+              </motion.div>
+            ))}
+          </motion.div>
+        </Block>
+
+        {/* Credentials: an inline row of brand chips, no container card */}
+        <motion.ul
+          variants={item}
+          {...inView}
+          className="mt-20 md:mt-28 flex flex-wrap justify-center items-center gap-2 sm:gap-3"
+          aria-label="Credentials"
+        >
+          {credentials.map((cred, i) => (
+            <li
+              key={i}
+              className="inline-flex items-center rounded-full bg-[#eef3fb] px-4 py-2 text-sm font-semibold text-[#163791]"
+            >
+              {cred}
+            </li>
+          ))}
+        </motion.ul>
+      </div>
+    </section>
+    </MotionConfig>
   );
 }

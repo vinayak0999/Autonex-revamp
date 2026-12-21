@@ -158,7 +158,7 @@
 //                       Call Us
 //                     </h3>
 //                     <p className="text-muted-foreground" data-testid="text-phone-number">
-//                       +1 (555) 123-4567
+//                       +91 83698 11563
 //                     </p>
 //                   </div>
 //                 </div>
@@ -354,7 +354,7 @@ export default function Contact() {
                       Call Us
                     </h3>
                     <p className="text-muted-foreground" data-testid="text-phone-number">
-                      +1 (555) 123-4567
+                      +91 83698 11563
                     </p>
                   </div>
                 </div>

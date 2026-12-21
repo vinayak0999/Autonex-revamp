@@ -1,6 +1,11 @@
 // src/components/ParticleBackground.tsx
-// Global fixed-position canvas — covers the full page on all routes.
-// Cursor-reactive: particles gently flee the mouse across every section.
+// Global fixed-position canvas, painted BEHIND all content (z-index -1).
+// Deliberately subtle and confined to the top of the page: it fades out as
+// the user scrolls past the hero, so particles never sit behind/through cards.
+// Sparse navy dots, low alpha, no connecting lines. Cursor-reactive.
+// Dots only live in the OUTER GUTTERS: a central exclusion zone (~900px wide x
+// 70% of the viewport tall) is kept clear so nothing sits behind hero text.
+// Not mounted at all on touch devices / viewports narrower than 768px.
 
 import React, { useEffect, useRef } from "react";
 
@@ -20,10 +25,16 @@ export const ParticleBackground = () => {
     if (!ctx) return;
 
     const isMobile = window.matchMedia("(pointer: coarse)").matches;
-    let raf: number;
+    // Touch devices / narrow screens: no canvas at all (reads as dust on mobile)
+    if (isMobile || window.innerWidth < 768) return;
+    let raf = 0;
     let running = true;
     let lastFrameTime = 0;
     const mouse = { x: -9999, y: -9999 };
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // 1 at the top of the page -> 0 once scrolled ~70% of a viewport
+    let fade = 1;
+    let wasHidden = false;
     // Cache vw/vh — reading window.innerWidth/Height inside rAF triggers reflow
     let cachedVW = window.innerWidth;
     let cachedVH = window.innerHeight;
@@ -42,22 +53,43 @@ export const ParticleBackground = () => {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.scale(dpr, dpr);
       buildParticles(cachedVW, cachedVH);
+      if (reduceMotion && !running) {
+        // resizing clears the canvas — repaint the single static frame
+        running = true;
+        animate();
+        cancelAnimationFrame(raf);
+        running = false;
+      }
+    };
+
+    // Central exclusion zone: 900px (or 70% of narrow screens) x 70% of height.
+    // Returns 0 inside the zone, ramping to 1 over FEATHER px outside it.
+    const FEATHER = 80;
+    const gutterMask = (x: number, y: number) => {
+      const halfW = Math.min(450, cachedVW * 0.35);
+      const halfH = cachedVH * 0.35;
+      const dx = Math.abs(x - cachedVW / 2) - halfW;
+      const dy = Math.abs(y - cachedVH / 2) - halfH;
+      const outside = Math.max(dx, dy); // >0 means outside the box
+      if (outside <= 0) return 0;
+      return Math.min(1, outside / FEATHER);
     };
 
     const buildParticles = (vw: number, vh: number) => {
       particles = [];
-      const divisor = isMobile ? 18000 : 9000;
-      // 70 particles on mobile (was 120) — fewer draw calls per frame
-      const count = Math.min(isMobile ? 70 : 350, Math.floor((vw * vh) / divisor));
-      for (let i = 0; i < count; i++) {
+      const count = Math.min(40, Math.floor((vw * vh) / 36000));
+      let guard = 0;
+      while (particles.length < count && guard++ < count * 40) {
         const x = Math.random() * vw;
         const y = Math.random() * vh;
+        // Only seed dots in the outer gutters
+        if (gutterMask(x, y) < 1) continue;
         particles.push({
           x, y, ox: x, oy: y,
           vx: (Math.random() - 0.5) * 0.18,
           vy: (Math.random() - 0.5) * 0.18,
-          size: Math.random() * 1.8 + 0.8,
-          baseAlpha: Math.random() * 0.45 + 0.15,
+          size: Math.random() * 1.2 + 0.6,
+          baseAlpha: Math.random() * 0.04 + 0.08, // 0.08 - 0.12
         });
       }
     };
@@ -78,6 +110,17 @@ export const ParticleBackground = () => {
       // Use cached dimensions — avoids reflow on every animation frame
       const vw = cachedVW;
       const vh = cachedVH;
+
+      // Below the hero: clear once, then idle (no drawing behind content)
+      if (fade <= 0) {
+        if (!wasHidden) {
+          ctx.clearRect(0, 0, vw, vh);
+          wasHidden = true;
+        }
+        raf = requestAnimationFrame(animate);
+        return;
+      }
+      wasHidden = false;
 
       // Clear to transparent — white page background shows through
       ctx.clearRect(0, 0, vw, vh);
@@ -112,32 +155,13 @@ export const ParticleBackground = () => {
         const r = Math.round(lerp(22, 98, proximity));
         const g = Math.round(lerp(55, 170, proximity));
         const b = Math.round(lerp(145, 222, proximity));
-        const alpha = lerp(p.baseAlpha * 0.45, 0.85, proximity);
+        const alpha = lerp(p.baseAlpha, 0.22, proximity) * fade * gutterMask(p.x, p.y);
+        if (alpha <= 0.005) continue;
 
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size + proximity * 1.4, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.size + proximity * 0.8, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(${r},${g},${b},${alpha})`;
         ctx.fill();
-      }
-
-      // Connecting lines (desktop only, sampled for performance)
-      if (!isMobile) {
-        for (let a = 0; a < particles.length; a += 2) {
-          for (let b = a + 2; b < particles.length; b += 2) {
-            const dx = particles[a].x - particles[b].x;
-            const dy = particles[a].y - particles[b].y;
-            const d = Math.sqrt(dx * dx + dy * dy);
-            if (d < 90) {
-              const opacity = (1 - d / 90) * 0.12;
-              ctx.strokeStyle = `rgba(22,55,145,${opacity})`;
-              ctx.lineWidth = 0.5;
-              ctx.beginPath();
-              ctx.moveTo(particles[a].x, particles[a].y);
-              ctx.lineTo(particles[b].x, particles[b].y);
-              ctx.stroke();
-            }
-          }
-        }
       }
 
       raf = requestAnimationFrame(animate);
@@ -157,7 +181,14 @@ export const ParticleBackground = () => {
       mouse.y = -9999;
     };
 
+    const onScroll = () => {
+      const limit = cachedVH * 0.7;
+      fade = Math.max(0, Math.min(1, 1 - window.scrollY / limit));
+      canvas.style.opacity = String(fade);
+    };
+
     const handleVisibility = () => {
+      if (reduceMotion) return;
       running = document.visibilityState === "visible";
       if (running) {
         lastFrameTime = 0;
@@ -166,9 +197,16 @@ export const ParticleBackground = () => {
     };
 
     resize();
+    onScroll();
     animate();
+    if (reduceMotion) {
+      // Static single frame for reduced-motion users — no animation loop
+      cancelAnimationFrame(raf);
+      running = false;
+    }
 
     window.addEventListener("resize", resize);
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("mousemove", onMouseMove, { passive: true });
     window.addEventListener("touchmove", onTouchMove, { passive: true });
     document.addEventListener("mouseleave", onMouseLeave);
@@ -178,6 +216,7 @@ export const ParticleBackground = () => {
       cancelAnimationFrame(raf);
       running = false;
       window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("touchmove", onTouchMove);
       document.removeEventListener("mouseleave", onMouseLeave);
@@ -188,8 +227,8 @@ export const ParticleBackground = () => {
   return (
     <canvas
       ref={canvasRef}
-      className="fixed inset-0 pointer-events-none"
-      style={{ zIndex: -1 }}
+      className="fixed inset-0 pointer-events-none hidden md:block"
+      style={{ zIndex: -1, transition: "opacity 200ms linear" }}
       aria-hidden="true"
     />
   );

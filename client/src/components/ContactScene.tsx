@@ -57,8 +57,8 @@
 //     {
 //       icon: Phone,
 //       title: "Call Us",
-//       value: "+1 (555) 123-4567",
-//       action: "tel:+15551234567"
+//       value: "+91 83698 11563",
+//       action: "tel:+918369811563"
 //     },
 //     {
 //       icon: MapPin,
@@ -343,8 +343,8 @@ export default function ContactScene() {
     {
       icon: Phone,
       title: "Call Us",
-      value: "+1 (555) 123-4567",
-      action: "tel:+15551234567"
+      value: "+91 83698 11563",
+      action: "tel:+918369811563"
     },
     {
       icon: MapPin,

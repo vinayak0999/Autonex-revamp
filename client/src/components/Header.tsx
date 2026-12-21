@@ -2,11 +2,11 @@ import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
 import { useLocation } from "wouter";
 import { useState, useEffect, useRef } from "react";
-import { gsap, EASE_POWER4 } from "@/lib/gsap";
-import { stopLenis, startLenis } from "@/lib/lenis";
+import { gsap } from "@/lib/gsap";
+import { stopLenis, startLenis, scrollTo, HEADER_OFFSET } from "@/lib/lenis";
 
 export default function Header() {
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -23,38 +23,14 @@ export default function Header() {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll as any);
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Header entrance — CSS animation on the element itself (never blocked by React/JS)
-  // Logo + menuBtn still use GSAP (simpler, less critical)
-  useEffect(() => {
-    const el = headerRef.current;
-    if (!el) return;
-
-    // Clear any stuck GSAP inline styles from hot-reload / previous renders
-    gsap.set([el, logoRef.current, menuBtnRef.current], { clearProps: "all" });
-
-    // Logo + menuBtn GSAP animations (low risk, not critical)
-    const ctx = gsap.context(() => {
-      gsap.from(logoRef.current, {
-        scale: 0.6, opacity: 0, duration: 0.9, ease: "back.out(1.7)", delay: 0.35,
-      });
-      gsap.from(menuBtnRef.current, {
-        x: 30, opacity: 0, duration: 0.7, ease: EASE_POWER4, delay: 0.5,
-      });
-    });
-
-    return () => {
-      ctx.revert();
-      // Guard against null refs during unmount (React nulls refs before cleanup runs)
-      if (logoRef.current)    gsap.set(logoRef.current,    { clearProps: "all" });
-      if (menuBtnRef.current) gsap.set(menuBtnRef.current, { clearProps: "all" });
-    };
-  }, []);
-
+  // Header entrance is a single CSS animation on the <header> itself (see <style> below);
+  // the global prefers-reduced-motion rule neutralises it. No extra logo / button tweens.
 
   // ── Menu open / close animation (GSAP drives BOTH directions) ────────────
+  const isFirstRun = useRef(true);
   useEffect(() => {
     const overlay = overlayRef.current;
     const scrim   = scrimRef.current;
@@ -62,32 +38,44 @@ export default function Header() {
     const list    = menuItemsRef.current;
     if (!overlay || !scrim || !panel) return;
 
+    // Initial mount: overlay is already hidden via inline styles — don't steal focus
+    // or toggle Lenis on page load.
+    if (isFirstRun.current) {
+      isFirstRun.current = false;
+      overlay.setAttribute("inert", "");
+      return;
+    }
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const d = (v: number) => (reduce ? 0 : v);
+    const items = list ? Array.from(list.querySelectorAll("li")) : [];
+
     if (menuOpen) {
       // ── OPEN ────────────────────────────────────────────────────
       stopLenis();
       overlay.removeAttribute("inert"); // allow focus inside the menu
       gsap.set(overlay, { visibility: "visible", pointerEvents: "auto" });
-      gsap.to(scrim, { opacity: 1, duration: 0.25, ease: "power2.out" });
-      // fromTo ensures GSAP doesn't rely on reading CSS transform
+      gsap.to(scrim, { opacity: 1, duration: d(0.35), ease: "power3.out", overwrite: true });
       gsap.fromTo(panel,
         { x: "100%", opacity: 0 },
-        { x: "0%",   opacity: 1, duration: 0.45, ease: "power3.out", clearProps: "transform" }
+        { x: "0%", opacity: 1, duration: d(0.5), ease: "power3.out", overwrite: true, clearProps: "transform" }
       );
-      if (list) {
-        gsap.from(list.querySelectorAll("li"), {
-          x: 40, opacity: 0, duration: 0.4, stagger: 0.08, ease: "power3.out", delay: 0.18,
-        });
+      if (items.length) {
+        // fromTo (not from) so an interrupted open/close never leaves items stuck invisible
+        gsap.fromTo(items,
+          { y: 12, opacity: 0 },
+          { y: 0, opacity: 1, duration: d(0.4), stagger: reduce ? 0 : 0.06, ease: "power3.out", delay: d(0.12), overwrite: true }
+        );
       }
     } else {
       // ── CLOSE ────────────────────────────────────────────────────────────
       // Move focus OUT of the overlay before aria-hidden is set — prevents the
       // "Blocked aria-hidden on element because its descendant retained focus" warning.
-      // inert prevents focus from entering the overlay while it's animating out.
       overlay.setAttribute("inert", "");
       menuBtnRef.current?.focus({ preventScroll: true });
-      gsap.to(scrim, { opacity: 0, duration: 0.25, ease: "power2.in" });
+      gsap.to(scrim, { opacity: 0, duration: d(0.25), ease: "power3.out", overwrite: true });
       gsap.to(panel, {
-        x: "100%", opacity: 0, duration: 0.35, ease: "power3.in",
+        x: "100%", opacity: 0, duration: d(0.3), ease: "power3.in", overwrite: true,
         onComplete: () => {
           gsap.set(overlay, { visibility: "hidden", pointerEvents: "none" });
           startLenis(); // re-enable body scroll after overlay is gone
@@ -96,11 +84,26 @@ export default function Header() {
     }
   }, [menuOpen]);
 
+  // Never leave page scroll locked if the header unmounts (route change) mid-animation
+  useEffect(() => () => startLenis(), []);
+
+  // Close the menu with Escape
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
+  const isActive = (path: string) => location === path;
+  const navItemClass = (path: string) =>
+    `justify-start w-full text-lg font-medium nav-item-hover${isActive(path) ? " nav-item-active" : ""}`;
+
   const handleNavClick = (sectionId: string) => {
     setMenuOpen(false);
     if (window.location.pathname === "/") {
       const element = document.getElementById(sectionId);
-      if (element) { element.scrollIntoView({ behavior: "smooth" }); return; }
+      if (element) { scrollTo(element, { offset: HEADER_OFFSET }); return; }
     }
     navigate(`/#${sectionId}`);
   };
@@ -108,42 +111,81 @@ export default function Header() {
   const goToTopAndClose = (path: string) => {
     setMenuOpen(false);
     if (window.location.pathname === path) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      scrollTo(0);
       return;
     }
     navigate(path);
-    setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 50);
+    setTimeout(() => scrollTo(0, { immediate: true }), 50);
   };
 
   return (
     <header
       ref={headerRef}
-      className={`fixed left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled ? "bg-white/90 backdrop-blur-md border-b border-gray-200" : "bg-white/70 backdrop-blur-sm"
+      className={`fixed top-0 left-0 right-0 z-50 border-b transition-[background-color,border-color,box-shadow,backdrop-filter] duration-base ease-brand ${
+        scrolled
+          ? "bg-white/95 backdrop-blur-md border-[rgba(22,55,145,0.08)] shadow-[0_1px_2px_rgba(16,24,40,0.04)]"
+          : "bg-white/80 backdrop-blur-sm border-transparent"
       }`}
-      style={{ top: 14, animation: "headerEntrance 0.85s cubic-bezier(0.22,1,0.36,1) 0.08s both" }}
+      style={{ animation: "headerEntrance 0.6s cubic-bezier(0.16,1,0.3,1) 0.05s both" }}
     >
-      <div className="max-w-7xl mx-auto px-10 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-3 items-center h-20">
-          <div />
-          <div className="flex items-center justify-center">
-            <img
-              ref={logoRef}
-              src="/autonex_logo.png"
-              alt="Autonex Logo"
-              className="h-10 w-auto object-contain cursor-pointer transition-transform duration-200 hover:scale-105"
-              onClick={() => handleNavClick("home")}
-            />
+      <div className="container-wide">
+        <div className="flex items-center justify-between h-16 md:grid md:grid-cols-[1fr_auto_1fr] md:h-20">
+          <div className="hidden md:flex items-center">
+            {/* Desktop navigation (left) — logo stays centred */}
+            <nav aria-label="Main" className="hidden lg:flex items-center gap-1 -ml-4">
+              {[
+                { label: "Home", path: "/", onClick: () => handleNavClick("home") },
+                { label: "Products", path: "/products", onClick: () => goToTopAndClose("/products") },
+                { label: "About", path: "/about", onClick: () => goToTopAndClose("/about") },
+              ].map((item) => (
+                <button
+                  key={item.path}
+                  type="button"
+                  onClick={item.onClick}
+                  aria-current={isActive(item.path) ? "page" : undefined}
+                  className={`px-4 py-2 rounded-full text-[15px] font-medium transition-colors duration-fast ease-brand ${
+                    isActive(item.path)
+                      ? "text-[#163791] bg-[rgba(22,55,145,0.06)]"
+                      : "text-[#1a2236] hover:text-[#163791] hover:bg-[rgba(22,55,145,0.06)]"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
           </div>
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex items-center justify-start md:justify-center">
             <button
-              ref={menuBtnRef as any}
-              aria-label="Open menu"
-              onClick={() => setMenuOpen(true)}
-              className="hover:scale-105 transition-transform duration-150 flex items-center justify-center rounded-md"
-              style={{ width: 30, height: 30, background: "transparent", border: "none", cursor: "pointer", color: "#1a2236" }}
+              type="button"
+              aria-label="Autonex home"
+              onClick={() => handleNavClick("home")}
+              className="flex items-center rounded-md transition-opacity duration-fast ease-brand hover:opacity-80"
             >
-              <Menu style={{ width: 36, height: 36 }} />
+              <img
+                ref={logoRef}
+                src="/autonex_logo.png"
+                alt="Autonex Logo"
+                className="h-[22px] md:h-10 w-auto object-contain"
+              />
+            </button>
+          </div>
+          <div className="flex items-center justify-end">
+            <button
+              type="button"
+              onClick={() => goToTopAndClose("/contact")}
+              className="hidden lg:inline-flex btn-primary !min-h-0 !py-2.5 !px-5 !text-[14px]"
+            >
+              Contact
+            </button>
+            <button
+              ref={menuBtnRef}
+              type="button"
+              aria-label="Open menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(true)}
+              className="lg:hidden -mr-2 flex h-11 w-11 items-center justify-center rounded-full text-[#1a2236] transition-colors duration-fast ease-brand hover:bg-[rgba(22,55,145,0.06)] hover:text-[#163791]"
+            >
+              <Menu className="h-7 w-7" strokeWidth={1.75} />
             </button>
           </div>
         </div>
@@ -162,7 +204,7 @@ export default function Header() {
           ref={scrimRef}
           aria-label="Close menu overlay"
           onClick={() => setMenuOpen(false)}
-          className="absolute inset-0 bg-black/50"
+          className="absolute inset-0 bg-[rgba(26,34,54,0.32)]"
           style={{ opacity: 0, border: "none", cursor: "pointer" }}
         />
 
@@ -170,10 +212,10 @@ export default function Header() {
         <div className="pointer-events-none absolute top-0 right-0 w-[85vw] max-w-[520px] aspect-square overflow-hidden rounded-bl-[100%]">
           <div
             ref={menuPanelRef}
-            className="pointer-events-auto absolute inset-0 shadow-2xl flex flex-col"
+            className="pointer-events-auto absolute inset-0 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_8px_24px_rgba(22,55,145,0.06)] flex flex-col"
             style={{
-              background: "rgba(255,255,255,0.98)",
-              border: "1px solid rgba(22,55,145,0.12)",
+              background: "#ffffff",
+              border: "1px solid rgba(22,55,145,0.10)",
               // Initial state: invisible at frame 0 — GSAP will animate from here
               opacity: 0,
               transform: "translateX(100%)",
@@ -184,10 +226,10 @@ export default function Header() {
                 variant="ghost"
                 size="icon"
                 aria-label="Close menu"
-                className="h-11 w-11"
+                className="h-11 w-11 rounded-full text-[#1a2236] hover:bg-[rgba(22,55,145,0.06)] hover:text-[#163791]"
                 onClick={() => setMenuOpen(false)}
               >
-                <X className="h-7 w-7" />
+                <X className="h-6 w-6" strokeWidth={1.75} />
               </Button>
             </div>
             <nav className="flex-1 overflow-y-auto p-8 pt-10 pr-12 pl-32 md:pl-40 lg:pl-44">
@@ -195,7 +237,8 @@ export default function Header() {
                 <li className="ml-0 md:ml-2">
                   <Button
                     variant="ghost"
-                    className="justify-start w-full text-lg nav-item-hover"
+                    className={navItemClass("/")}
+                    aria-current={isActive("/") ? "page" : undefined}
                     onClick={() => handleNavClick("home")}
                   >
                     Home
@@ -204,7 +247,8 @@ export default function Header() {
                 <li className="ml-6 md:ml-8">
                   <Button
                     variant="ghost"
-                    className="justify-start w-full text-lg nav-item-hover"
+                    className={navItemClass("/products")}
+                    aria-current={isActive("/products") ? "page" : undefined}
                     onClick={() => goToTopAndClose("/products")}
                   >
                     Products
@@ -213,7 +257,8 @@ export default function Header() {
                 <li className="ml-10 md:ml-14">
                   <Button
                     variant="ghost"
-                    className="justify-start w-full text-lg nav-item-hover"
+                    className={navItemClass("/about")}
+                    aria-current={isActive("/about") ? "page" : undefined}
                     onClick={() => goToTopAndClose("/about")}
                   >
                     About
@@ -227,11 +272,17 @@ export default function Header() {
 
       <style>{`
         @keyframes headerEntrance {
-          from { transform: translateY(-64px); opacity: 0; }
+          from { transform: translateY(-16px); opacity: 0; }
           to   { transform: translateY(0px);  opacity: 1; }
         }
         .nav-item-hover {
           color: #1a2236 !important;
+          border-radius: 9999px;
+          transition: background-color 200ms cubic-bezier(0.16,1,0.3,1), color 200ms cubic-bezier(0.16,1,0.3,1);
+        }
+        .nav-item-active {
+          color: #163791 !important;
+          background-color: rgba(22,55,145,0.06) !important;
         }
         .nav-item-hover:hover {
           background-color: rgba(22,55,145,0.06) !important;

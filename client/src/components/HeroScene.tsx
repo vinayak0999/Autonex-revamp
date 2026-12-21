@@ -1,6 +1,6 @@
-import React, { useRef, useEffect, useState } from "react";
-import { ArrowRight, Users, Sparkles } from "lucide-react";
-import { gsap, ScrollTrigger, EASE_POWER4, EASE_BACK, EASE_SPRING } from "@/lib/gsap";
+import { useRef, useLayoutEffect } from "react";
+import { ArrowRight, Users } from "lucide-react";
+import { gsap } from "@/lib/gsap";
 
 // ─── Cursor Mouse Tracker (feeds into ParticleBackground) ─────────────────
 // We expose mouse position globally so the full-page ParticleBackground
@@ -16,28 +16,21 @@ if (typeof window !== "undefined") {
 
 
 // ─── Ambient Mirror Glitch ─────────────────────────────────────────────
-// Starts 2 s after mount (well after entry animation is done).
-// Picks characters ONLY from "INDUSTRIAL SYSTEMS" and briefly swaps them
-// with their Unicode mirror equivalent (e.g., R→Я, N→И, S→ƨ, E→Ǝ, M→W)
+// Starts ~2.5 s after mount (well after entry animation is done).
+// Picks characters ONLY from line 2 and briefly swaps them
+// with their Cyrillic mirror equivalent (R→Я, N→И)
 // then snaps back. Slow, intentional, feels like live encrypted data.
 function startMirrorGlitch(el: HTMLElement, fullText: string): () => void {
-  // Unicode reversed/mirrored equivalents of uppercase letters
+  // Mirrored equivalents limited to Cyrillic glyphs that Montserrat ships,
+  // so the swap never falls back to a mismatched system font.
   const MIRROR: Record<string, string> = {
     R: '\u042f', // Я
     N: '\u0418', // И
-    S: '\u01a8', // Ƨ
-    E: '\u018e', // Ǝ
-    M: 'W',
-    U: '\u2229', // ∩
-    A: '\u0245', // Ʌ
-    D: '\u1441', // ᑁ
-    Y: '\u028e', // ʎ
-    I: '\u026a', // ɪ (small caps I)
-    L: '\u2310', // ⌐
   };
 
-  // "FOR SMARTER " = 12 characters, so INDUSTRIAL SYSTEMS starts at index 12
-  const TARGET_OFFSET = 12;
+  // Only glitch characters from index 4 onward ("FOR " = 4 chars),
+  // i.e. the N's in INDIAN and the R in FACTORIES.
+  const TARGET_OFFSET = 4;
   const validIdx: number[] = [];
   Array.from(fullText).forEach((ch, i) => {
     if (i >= TARGET_OFFSET && ch !== ' ' && MIRROR[ch]) validIdx.push(i);
@@ -51,8 +44,8 @@ function startMirrorGlitch(el: HTMLElement, fullText: string): () => void {
     if (!running) return;
     const pos = validIdx[Math.floor(Math.random() * validIdx.length)];
     const mirror = MIRROR[fullText[pos]];
-    // Hold mirror char for 10–18 frames (~167–300 ms at 60fps) — slow, deliberate
-    let frames = 10 + Math.floor(Math.random() * 9);
+    // Hold mirror char for 8–14 frames (~130–230 ms at 60fps) — brief, deliberate
+    let frames = 8 + Math.floor(Math.random() * 7);
 
     function flicker() {
       if (!running) { el.textContent = fullText; return; }
@@ -65,18 +58,18 @@ function startMirrorGlitch(el: HTMLElement, fullText: string): () => void {
         // Snap back to correct char
         chars[pos] = fullText[pos];
         el.textContent = chars.join('');
-        // Wait 1.5–3.8 s before next glitch
+        // Wait 4–7 s before next glitch — occasional accent, not constant noise
         timer = setTimeout(
           () => { if (running) raf = requestAnimationFrame(glitch); },
-          1500 + Math.random() * 2300
+          4000 + Math.random() * 3000
         );
       }
     }
     raf = requestAnimationFrame(flicker);
   }
 
-  // Start 2 s after mount — entry animation will be done by then
-  timer = setTimeout(() => { if (running) raf = requestAnimationFrame(glitch); }, 2000);
+  // Start 2.5 s after mount — entry animation will be done by then
+  timer = setTimeout(() => { if (running) raf = requestAnimationFrame(glitch); }, 2500);
 
   return () => {
     running = false;
@@ -89,163 +82,123 @@ function startMirrorGlitch(el: HTMLElement, fullText: string): () => void {
 // ─── Main Hero ──────────────────────────────────────────────────────────────
 export default function HeroScene() {
   const sectionRef = useRef<HTMLElement>(null);
+  const parallaxRef = useRef<HTMLDivElement>(null);
   const badgeRef = useRef<HTMLDivElement>(null);
   const line1Ref = useRef<HTMLSpanElement>(null);
   const line2Ref = useRef<HTMLSpanElement>(null);
   const subRef = useRef<HTMLParagraphElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
+  const trustRef = useRef<HTMLDivElement>(null);
   const scrambleStop = useRef<(() => void) | null>(null);
 
   // ── Entrance timeline ──
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: EASE_POWER4 } });
+  // useLayoutEffect so the "from" states apply before first paint (no flash).
+  useLayoutEffect(() => {
+    const mm = gsap.matchMedia();
 
-      // Badge — pop up with spring
-      tl.from(badgeRef.current, { y: 40, opacity: 0, scale: 0.82, duration: 0.75, ease: EASE_BACK }, 0.1);
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const tl = gsap.timeline({ defaults: { ease: "power3.out", duration: 0.6 } });
 
-      // Line 1 — slide up from clip
-      tl.from(line1Ref.current, { y: "100%", opacity: 0, duration: 0.75 }, 0.38);
+      // Badge
+      tl.from(badgeRef.current, { y: 16, opacity: 0 }, 0);
 
-      // Line 2 — clean slide up on entry, mirror glitch starts after 2 s separately
-      tl.from(line2Ref.current, { y: "100%", opacity: 0, duration: 0.85 }, 0.56);
+      // Headline lines — clip reveal from below, tight stagger
+      tl.from(line1Ref.current, { yPercent: 100, opacity: 0, duration: 0.8 }, 0.1);
+      tl.from(line2Ref.current, { yPercent: 100, opacity: 0, duration: 0.8 }, 0.18);
 
-      // Sub paragraph
-      tl.from(subRef.current, { y: 28, opacity: 0, duration: 0.6 }, 1.0);
+      // Supporting copy, CTAs and trust line follow as one group
+      tl.from(subRef.current, { y: 24, opacity: 0 }, 0.4);
+      tl.from(ctaRef.current?.children ?? [], { y: 24, opacity: 0, stagger: 0.08 }, 0.48);
+      tl.from(trustRef.current, { y: 16, opacity: 0 }, 0.64);
 
-      // CTA buttons stagger
-      tl.from(ctaRef.current?.children ?? [], { y: 28, opacity: 0, scale: 0.9, duration: 0.55, stagger: 0.1, ease: EASE_BACK }, 1.15);
+      // Subtle parallax — the whole content block drifts as one unit
+      if (parallaxRef.current && sectionRef.current) {
+        gsap.to(parallaxRef.current, {
+          y: 70,
+          ease: "none",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
+      }
 
+      // Mirror glitch only when motion is allowed
+      if (line2Ref.current) {
+        scrambleStop.current = startMirrorGlitch(line2Ref.current, "FOR INDIAN FACTORIES");
+      }
 
-      // Cache elements once — querySelectorAll on every scroll tick is expensive
-      const heroParallaxEls = sectionRef.current
-        ? sectionRef.current.querySelectorAll(".hero-parallax")
-        : null;
-
-      // Parallax on scroll — hero text drifts up
-      ScrollTrigger.create({
-        trigger: sectionRef.current,
-        start: "top top",
-        end: "bottom top",
-        scrub: 1.5,
-        onUpdate: (self) => {
-          if (!heroParallaxEls) return;
-          gsap.set(heroParallaxEls, { y: self.progress * 70 });
-        },
-      });
+      return () => {
+        scrambleStop.current?.();
+        scrambleStop.current = null;
+      };
     }, sectionRef);
 
-    // Start mirror glitch AFTER entry animation settles (handled by 2 s internal delay)
-    if (line2Ref.current) {
-      scrambleStop.current = startMirrorGlitch(line2Ref.current, "FOR SMARTER INDUSTRIAL SYSTEMS");
-    }
-
     return () => {
-      scrambleStop.current?.();
-      ctx.revert();
+      mm.revert();
     };
   }, []);
 
   return (
     <>
-      <style>{`
-        @keyframes rotateAurora { from { transform: translate(-50%,-50%) rotate(0deg); } to { transform: translate(-50%,-50%) rotate(360deg); } }
-        @keyframes auroraShift {
-          0%,100% { transform: translate(0%,0%) scale(1); opacity: 0.15; }
-          33% { transform: translate(3%,-4%) scale(1.05); opacity: 0.22; }
-          66% { transform: translate(-2%,3%) scale(0.97); opacity: 0.18; }
-        }
-      `}</style>
 
-      <section id="home" ref={sectionRef} className="relative min-h-[100svh] overflow-hidden pt-24 pb-2 sm:pb-4">
-
-        {/* Deep space gradient */}
-        <div className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(ellipse 80% 50% at 50% 0%, rgba(22,55,145,0.08) 0%, transparent 70%)", zIndex: 1 }} />
-
-        {/* Drifting aurora blobs — remove filter:blur on mobile (large blurred animated divs = expensive GPU texture) */}
-        <div className="absolute pointer-events-none" style={{ inset: 0, overflow: "hidden", zIndex: 1 }}>
-          <div style={{ position: "absolute", top: "15%", left: "20%", width: "55vw", height: "55vw", borderRadius: "50%", background: "radial-gradient(circle, rgba(22,55,145,0.08) 0%, transparent 70%)", animation: "auroraShift 14s ease-in-out infinite", filter: typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches ? undefined : "blur(60px)" }} />
-          <div style={{ position: "absolute", top: "40%", right: "10%", width: "35vw", height: "35vw", borderRadius: "50%", background: "radial-gradient(circle, rgba(98,170,222,0.07) 0%, transparent 70%)", animation: "auroraShift 18s ease-in-out infinite reverse", filter: typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches ? undefined : "blur(50px)" }} />
-        </div>
-
-        {/* Static noise texture — no animation to prevent blinking */}
-        <div className="absolute inset-0 pointer-events-none" style={{
-          zIndex: 2, opacity: 0.03,
-          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`
-        }} />
+      <section id="home" ref={sectionRef} className="relative min-h-[100svh] overflow-hidden pt-24 pb-6 sm:pb-8">
 
         {/* Content */}
         <div className="relative min-h-[calc(100svh-10rem)] flex items-center justify-center" style={{ zIndex: 2 }}>
-          <div className="max-w-7xl mx-auto px-4 text-center">
-            <div className="max-w-6xl mx-auto hero-parallax">
+          <div className="container-wide text-center">
+            <div ref={parallaxRef} className="max-w-6xl mx-auto">
 
-              {/* Badge */}
-              <div ref={badgeRef} className="hero-parallax relative inline-flex items-center justify-center p-[1.5px] mb-8 overflow-hidden rounded-full" style={{ background: "transparent" }}>
-                <div className="absolute top-1/2 left-1/2 w-[200%] h-[400%]" style={{ background: "conic-gradient(from 0deg at 50% 50%, rgba(98,170,222,0.6), rgba(22,55,145,0.2), rgba(98,170,222,0.6))", animation: "rotateAurora 4s linear infinite" }} />
-                <div className="relative flex items-center px-6 py-3 rounded-full" style={{ background: "rgba(255,255,255,0.92)", backdropFilter: "blur(12px)", boxShadow: "0 2px 16px rgba(22,55,145,0.1)" }}>
-                  <Sparkles className="w-4 h-4 mr-2" style={{ color: "#163791" }} />
-                  <span className="text-sm font-semibold tracking-wider uppercase" style={{ color: "#163791" }}>Next-Gen Industrial Intelligence</span>
-                </div>
+              {/* Badge — static brand eyebrow */}
+              <div ref={badgeRef} className="eyebrow mb-7 sm:mb-8 tracking-[0.12em] sm:tracking-[0.2em]">
+                <span>Bringing AI to Indian factories</span>
               </div>
 
               {/* Headline — each line wrapped in overflow:hidden container for clip-reveal */}
-              <div>
-                <h1 className="text-3xl sm:text-5xl md:text-7xl font-medium leading-[1.1] tracking-tighter mb-6">
-                  <span className="block overflow-hidden">
-                    <span ref={line1Ref} className="block" style={{ color: "#1a2236" }}>AI PRODUCTS</span>
+              <h1
+                aria-label="AI PRODUCTS FOR INDIAN FACTORIES"
+                className="font-title font-medium text-[clamp(2.25rem,1rem+5.2vw,5.25rem)] leading-[1.06] tracking-[-0.025em] mb-6"
+                style={{ color: "#1a2236" }}
+              >
+                <span aria-hidden="true" className="block overflow-hidden pb-[0.04em]">
+                  <span ref={line1Ref} className="block">AI PRODUCTS</span>
+                </span>
+                <span aria-hidden="true" className="block overflow-hidden pb-[0.06em]">
+                  <span ref={line2Ref} className="block text-gradient-brand">
+                    FOR INDIAN FACTORIES
                   </span>
-                  <span className="block overflow-hidden">
-                    <span
-                      ref={line2Ref}
-                      className="block"
-                      style={{
-                        background: "linear-gradient(135deg, #1a4fa8 0%, #2560c8 40%, #4a8fd4 75%, #62AADE 100%)",
-                        WebkitBackgroundClip: "text",
-                        WebkitTextFillColor: "transparent",
-                        backgroundClip: "text",
-                        paddingBottom: "0.05em",
-                      }}
-                    >
-                      FOR SMARTER INDUSTRIAL SYSTEMS
-                    </span>
-                  </span>
-                </h1>
-              </div>
+                </span>
+              </h1>
 
               {/* Sub */}
-              <p ref={subRef} className="text-lg md:text-xl max-w-4xl mx-auto leading-relaxed mb-10 hero-parallax" style={{ color: "rgba(30,40,80,0.55)" }}>
-               We build AI powered deeptech products for automation and observability, with multiple patented products live to improve operations in the factories
+              <p ref={subRef} className="text-base sm:text-lg md:text-xl max-w-2xl mx-auto leading-[1.65] mb-10 [text-wrap:pretty]" style={{ color: "rgba(26,34,54,0.72)" }}>
+                Deep-tech products that turn your existing CCTV into a real-time intelligence layer for safety, productivity and dispatch. No new floor hardware.
               </p>
 
               {/* CTAs */}
-              <div ref={ctaRef} className="flex flex-col sm:flex-row gap-4 justify-center items-center hero-parallax">
-                <a href="/contact" className="w-full sm:w-auto">
-                  <button
-                    id="hero-cta-primary"
-                    className="group relative text-base px-8 py-4 rounded-full font-medium w-full sm:w-auto overflow-hidden flex items-center justify-center gap-2 transition-transform duration-200 hover:scale-105 active:scale-95"
-                    style={{ background: "linear-gradient(135deg, #163791 0%, #62AADE 100%)", boxShadow: "0 0 40px rgba(22,55,145,0.5), 0 0 80px rgba(98,170,222,0.2)", color: "#fff" }}
-                    onMouseEnter={(e) => { gsap.to(e.currentTarget.querySelector(".btn-shimmer"), { x: "200%", duration: 0.5, ease: "power2.inOut" }); }}
-                    onMouseLeave={(e) => { gsap.set(e.currentTarget.querySelector(".btn-shimmer"), { x: "-100%" }); }}
-                  >
-                    <div className="btn-shimmer absolute inset-0 w-1/3 skew-x-[-20deg]" style={{ background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent)", transform: "translateX(-100%)" }} />
-                    <span className="relative z-10 flex items-center gap-2">Talk to Us <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" /></span>
-                  </button>
+              <div ref={ctaRef} className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-stretch sm:items-center max-w-sm sm:max-w-none mx-auto">
+                <a id="hero-cta-primary" href="/contact" className="btn-primary group w-full sm:w-auto sm:min-w-[12.5rem]">
+                  Talk to Us
+                  <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </a>
-                <a href="/contact" className="w-full sm:w-auto">
-                  <button
-                    id="hero-cta-secondary"
-                    className="group text-base px-8 py-4 rounded-full font-medium flex items-center justify-center gap-2 w-full sm:w-auto transition-all duration-200 hover:scale-105 active:scale-95"
-                    style={{ background: "rgba(22,55,145,0.06)", border: "1.5px solid rgba(22,55,145,0.25)", color: "#163791", backdropFilter: "blur(12px)" }}
-                    onMouseEnter={(e) => { gsap.to(e.currentTarget, { borderColor: "rgba(22,55,145,0.6)", boxShadow: "0 0 20px rgba(22,55,145,0.15)", duration: 0.3 }); }}
-                    onMouseLeave={(e) => { gsap.to(e.currentTarget, { borderColor: "rgba(22,55,145,0.25)", boxShadow: "none", duration: 0.3 }); }}
-                  >
-                    <Users className="h-5 w-5 transition-transform group-hover:scale-110" />
-                    Join as a Partner
-                  </button>
+                <a id="hero-cta-secondary" href="/contact" className="btn-secondary w-full sm:w-auto sm:min-w-[12.5rem]">
+                  <Users aria-hidden="true" className="h-4 w-4" />
+                  Join as a Partner
                 </a>
               </div>
 
-
+              {/* Trust line */}
+              <div
+                ref={trustRef}
+                className="mt-10 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs sm:text-sm font-medium tracking-wide"
+                style={{ color: "rgba(26,34,54,0.56)" }}
+              >
+                <span>IIT Bombay Founders</span>
+                <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[rgba(22,55,145,0.30)]" />
+                <span>Patent-Published Technology</span>
+              </div>
             </div>
           </div>
         </div>

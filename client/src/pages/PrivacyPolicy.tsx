@@ -1,3 +1,4 @@
+import { scrollTo } from "@/lib/lenis";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { useEffect } from "react";
@@ -116,55 +117,39 @@ We aim to respond to all privacy enquiries within 5 business days.`,
 
 export default function PrivacyPolicy() {
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollTo(0, { immediate: true });
   }, []);
 
   return (
-    <div style={{ background: "var(--background, #060d1f)", minHeight: "100vh" }}>
+    <div className="min-h-screen bg-white text-[#1a2236]">
       <Header />
 
       {/* Hero */}
       <section
-        className="relative pt-40 pb-16 text-center px-4 overflow-hidden"
-        style={{ background: "linear-gradient(180deg, rgba(22,55,145,0.12) 0%, transparent 100%)" }}
+        className="relative px-5 sm:px-6 pb-12 md:pb-16 text-center"
+        style={{
+          paddingTop: "calc(var(--header-offset) + clamp(2.5rem, 5vw, 4rem))",
+          background: "linear-gradient(180deg, #f7f9fc 0%, #ffffff 100%)",
+        }}
       >
-        {/* Glow */}
-        <div
-          className="absolute pointer-events-none"
-          style={{
-            top: 0, left: "50%", transform: "translateX(-50%)",
-            width: "60%", height: 320,
-            background: "radial-gradient(ellipse at 50% 0%, rgba(98,170,222,0.14) 0%, transparent 70%)",
-            filter: "blur(40px)",
-          }}
-        />
         <div className="relative z-10 max-w-3xl mx-auto">
-          <div
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full mb-6 text-xs font-semibold tracking-widest uppercase"
-            style={{ background: "rgba(98,170,222,0.1)", border: "1px solid rgba(98,170,222,0.25)", color: "#62AADE" }}
-          >
+          <span className="eyebrow">
             Legal
-          </div>
-          <h1
-            className="text-4xl sm:text-5xl md:text-6xl font-black text-white leading-tight mb-5"
-            style={{ letterSpacing: "-0.025em" }}
-          >
+          </span>
+          <h1 className="section-title">
             Privacy Policy
           </h1>
-          <p className="text-base text-white/50 max-w-xl mx-auto">
+          <p className="mt-5 text-sm sm:text-[15px] text-[rgba(26,34,54,0.56)]">
             Last updated: May 2025 &nbsp;·&nbsp; Effective immediately
           </p>
         </div>
       </section>
 
       {/* Content */}
-      <section className="max-w-3xl mx-auto px-6 pb-32">
-        {/* Intro box */}
-        <div
-          className="rounded-2xl p-6 mb-10"
-          style={{ background: "rgba(98,170,222,0.06)", border: "1px solid rgba(98,170,222,0.15)" }}
-        >
-          <p className="text-white/70 text-sm leading-relaxed">
+      <section className="mx-auto max-w-[46rem] px-5 sm:px-6 pb-24 md:pb-28">
+        {/* Intro */}
+        <div className="rounded-[14px] border border-[rgba(22,55,145,0.08)] bg-[#f5f7fb] p-5 sm:p-7 mb-12 md:mb-14">
+          <p className="text-[rgba(26,34,54,0.72)] text-[15px] sm:text-base leading-[1.7]">
             Your privacy matters. Autonex AI is an industrial AI company. We process factory video feeds,
             sensor data, and production telemetry to power our products — not to build ad profiles.
             This policy explains exactly what we collect, how we use it, and the controls you have.
@@ -172,23 +157,17 @@ export default function PrivacyPolicy() {
         </div>
 
         {/* Sections */}
-        <div className="space-y-10">
+        <div className="space-y-10 md:space-y-12">
           {sections.map((s, i) => (
-            <div key={i}>
-              <h2
-                className="text-lg font-black text-white mb-3"
-                style={{ letterSpacing: "-0.01em" }}
-              >
+            <article key={i} className="scroll-mt-28">
+              <h2 className="text-xl md:text-[1.375rem] font-semibold leading-snug tracking-[-0.01em] text-[#1a2236] mb-3">
                 {s.title}
               </h2>
-              <div
-                className="h-px mb-4"
-                style={{ background: "linear-gradient(to right, rgba(98,170,222,0.3), transparent)" }}
-              />
-              <p className="text-white/60 text-[14px] leading-relaxed whitespace-pre-line">
+              <div className="h-px mb-4 bg-[rgba(22,55,145,0.08)]" />
+              <p className="text-[rgba(26,34,54,0.72)] text-[15px] md:text-base leading-[1.75] whitespace-pre-line break-words">
                 {s.content}
               </p>
-            </div>
+            </article>
           ))}
         </div>
       </section>

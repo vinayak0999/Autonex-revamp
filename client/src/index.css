@@ -1,45 +1,60 @@
+/* ==================================================================
+   AUTONEX COLOUR + SURFACE SYSTEM (strict — every section must follow)
+   ------------------------------------------------------------------
+   Brand (ONE accent family, no purple/teal/cyan/green/amber/indigo):
+     navy  #163791  primary (CTAs, links, icons, metric numbers)
+     mid   #2F5FB3  hover / secondary accent
+     sky   #62AADE  light accent only (gradient end, focus ring, tiny dots)
+   Text:  ink #1a2236 headings | body rgba(26,34,54,.72) | muted rgba(26,34,54,.56) (minimum for readable text)
+   Products are NOT colour-coded: --product-* tokens all resolve to navy.
+
+   Surfaces (exactly three levels, never nest deeper than L2):
+     L0 page     white; optional section wash .section-wash (#f7f9fc)
+     L1 card     .card-surface  (+ .card-hover)  white, 1px rgba(22,55,145,.10), r20, soft navy shadow
+     L2 inset    .panel-inset   #f5f7fb, 1px rgba(22,55,145,.08), r14, NO shadow / gradient / left bar
+   Small parts:
+     .chip         #eef3fb bg, navy text, pill (status pills, product tags, step labels)
+     .eyebrow      section label pill (chip style, uppercase, tracked)
+     .icon-tile    THE one icon tile: 48px square, r12, #eef3fb, NO border, navy 22px icon
+                   (.icon-tile-lg = 56px r14 for product headers; no circles, no borders)
+   Section rhythm: var(--section-y) / .section-y = 64px mobile -> 96px max (lg).
+     .metric-number big stat numbers — SOLID NAVY everywhere (no gradient, no product hues)
+     .dot          6px navy dot (.dot-sky for the light variant)
+     .media-frame  light frame for video/image: white, 1px #e6ebf5, r16, media flush + object-cover
+     .divider      1px rgba(22,55,145,.08) hairline (no gradient hairlines)
+   Buttons: .btn-primary (gradient #163791 -> #2F5FB3) | .btn-secondary (white, navy outline)
+   Hover (cards): lift 2px + border rgba(22,55,145,.20) + slightly stronger navy shadow. Nothing else.
+   Gradients ONLY on: .text-gradient-brand title emphasis, .btn-primary, optional .section-wash.
+   FORBIDDEN: radial glows/blur blobs in cards, gradient top hairlines, coloured left bars,
+   coloured hover glows, conic/rainbow anything, ghost outline numerals, dark device bezels,
+   mono "terminal" caption bars, mixed tints inside one card.
+   ================================================================== */
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-@keyframes rotateAurora {
-  from {
-    transform: translate(-50%, -50%) rotate(0deg);
-  }
-
-  to {
-    transform: translate(-50%, -50%) rotate(360deg);
-  }
-}
-
-@keyframes pulse-strong {
-  50% {
-    opacity: 0.7;
-    transform: scale(1.05);
-  }
-}
 
 /* Base palette — Light / White theme */
 :root {
   --button-outline: rgba(22, 55, 145, 0.12);
   --badge-outline: rgba(22, 55, 145, 0.06);
   --opaque-button-border-intensity: 9;
-  --elevate-1: rgba(0, 0, 0, 0.03);
-  --elevate-2: rgba(0, 0, 0, 0.06);
+  --elevate-1: rgba(22, 55, 145, 0.03);
+  --elevate-2: rgba(22, 55, 145, 0.06);
 
   /* Clean White Theme */
   --background: 0 0% 100%;
   /* Pure white */
-  --foreground: 222 47% 11%;
-  /* #1a2236 dark blue-gray */
+  --foreground: 223 35% 16%;
+  /* #1a2236 brand ink (matches hard-coded section headings) */
 
   --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
-  --card-border: 214 32% 91%;
+  --card-foreground: 223 35% 16%;
+  --card-border: 228 40% 93%;
 
   --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
-  --popover-border: 214 32% 91%;
+  --popover-foreground: 223 35% 16%;
+  --popover-border: 228 40% 93%;
 
   /* Primary - Autonex deep blue */
   --primary: 224 73% 33%;
@@ -53,30 +68,34 @@
   --tertiary: 205 63% 63%;
   --tertiary-foreground: 0 0% 0%;
 
-  --muted: 210 40% 96%;
-  --muted-foreground: 215 16% 47%;
+  --muted: 220 45% 97%;
+  /* #f5f7fb (L2 inset) */
+  --muted-foreground: 222 14% 44%;
+  /* ~ rgba(26,34,54,0.72) on white */
 
-  --accent: 210 40% 96%;
-  --accent-foreground: 222 47% 11%;
+  --accent: 216 62% 96%;
+  /* #eef3fb chip / icon tile */
+  --accent-foreground: 223 35% 16%;
 
   --destructive: 0 85% 60%;
   --destructive-foreground: 0 0% 100%;
 
-  --border: 214 32% 91%;
-  --input: 214 32% 91%;
+  --border: 228 40% 93%;
+  /* ~ rgba(22,55,145,0.10) on white */
+  --input: 226 36% 88%;
   --ring: 224 73% 33%;
 
   --radius: 0.5rem;
 
   /* Lighter shadows for white theme */
-  --shadow-2xs: 0px 1px 2px 0px rgba(0, 0, 0, 0.05);
-  --shadow-xs: 0px 1px 3px 0px rgba(0, 0, 0, 0.08);
-  --shadow-sm: 0px 1px 3px 0px rgba(0, 0, 0, 0.08), 0px 1px 2px -1px rgba(0, 0, 0, 0.06);
-  --shadow: 0px 2px 6px 0px rgba(0, 0, 0, 0.08), 0px 1px 2px -1px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0px 4px 12px 0px rgba(0, 0, 0, 0.08), 0px 2px 4px -1px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0px 8px 24px 0px rgba(0, 0, 0, 0.08), 0px 4px 6px -1px rgba(0, 0, 0, 0.05);
-  --shadow-xl: 0px 16px 40px 0px rgba(0, 0, 0, 0.08), 0px 8px 10px -1px rgba(0, 0, 0, 0.05);
-  --shadow-2xl: 0px 24px 60px 0px rgba(0, 0, 0, 0.10);
+  --shadow-2xs: 0px 1px 2px 0px rgba(16, 24, 40, 0.04);
+  --shadow-xs: 0px 1px 2px 0px rgba(16, 24, 40, 0.04), 0px 2px 6px 0px rgba(22, 55, 145, 0.04);
+  --shadow-sm: 0px 1px 2px 0px rgba(16, 24, 40, 0.04), 0px 4px 12px 0px rgba(22, 55, 145, 0.05);
+  --shadow: 0px 1px 2px 0px rgba(16, 24, 40, 0.04), 0px 8px 24px 0px rgba(22, 55, 145, 0.06);
+  --shadow-md: 0px 1px 2px 0px rgba(16, 24, 40, 0.04), 0px 8px 24px 0px rgba(22, 55, 145, 0.06);
+  --shadow-lg: 0px 2px 4px 0px rgba(16, 24, 40, 0.05), 0px 12px 32px 0px rgba(22, 55, 145, 0.08);
+  --shadow-xl: 0px 2px 4px 0px rgba(16, 24, 40, 0.05), 0px 16px 40px 0px rgba(22, 55, 145, 0.10);
+  --shadow-2xl: 0px 24px 60px 0px rgba(22, 55, 145, 0.12);
 
   --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
   --font-title: "Montserrat", system-ui, -apple-system, sans-serif;
@@ -84,12 +103,12 @@
 
   --sidebar-primary: 224 73% 33%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 210 40% 96%;
-  --sidebar-accent-foreground: 222 47% 11%;
+  --sidebar-accent: 216 62% 96%;
+  --sidebar-accent-foreground: 223 35% 16%;
   --sidebar-ring: 224 73% 33%;
   --sidebar: 0 0% 100%;
-  --sidebar-foreground: 222 47% 11%;
-  --sidebar-border: 214 32% 91%;
+  --sidebar-foreground: 223 35% 16%;
+  --sidebar-border: 228 40% 93%;
 
   /* Additional vars */
   --primary-border: hsl(var(--primary));
@@ -99,6 +118,68 @@
   --destructive-border: hsl(var(--destructive));
   --sidebar-primary-border: hsl(var(--sidebar-primary));
   --sidebar-accent-border: hsl(var(--sidebar-accent));
+
+  /* ================================================================
+     AUTONEX DESIGN TOKENS (single source of truth — see style guide)
+     ================================================================ */
+  /* Brand */
+  --brand-navy: #163791;        /* primary: CTAs, eyebrow text, links */
+  --brand-navy-hover: #2F5FB3;  /* hover / pressed state of navy */
+  --brand-mid: #2F5FB3;         /* secondary accent */
+  --brand-sky: #62AADE;         /* accent: highlights, focus, gradient end */
+  --brand-gradient: linear-gradient(135deg, #163791 0%, #62AADE 100%);
+  --brand-gradient-cta: linear-gradient(135deg, #163791 0%, #2F5FB3 100%);
+
+  /* Text (on white) */
+  --ink: #1a2236;                    /* headings, strong text */
+  --ink-2: rgba(26, 34, 54, 0.72);   /* body / paragraphs */
+  --ink-3: rgba(26, 34, 54, 0.56);   /* captions, meta, labels — the minimum for readable text */
+
+  /* Lines & surfaces */
+  --line: rgba(22, 55, 145, 0.10);
+  --line-strong: rgba(22, 55, 145, 0.20);
+  --surface: #ffffff;
+  --surface-tint: #f7f9fc;          /* L0 optional section wash */
+  --surface-inset: #f5f7fb;         /* L2 nested panel */
+  --line-inset: rgba(22, 55, 145, 0.08);
+  --chip-bg: #eef3fb;               /* chips, icon tiles */
+  --chip-line: rgba(22, 55, 145, 0.12);
+  --media-line: #e6ebf5;            /* video / image frames */
+
+  /* Products are NOT colour-coded — every product token is brand navy
+     so any leftover usage stays on-brand. */
+  --product-vigil: #163791;
+  --product-wil: #163791;
+  --product-twin: #163791;
+  --product-erp: #163791;
+
+  /* Elevation (navy-tinted, soft) */
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(22, 55, 145, 0.06);
+  --shadow-card-hover: 0 2px 4px rgba(16, 24, 40, 0.05), 0 14px 32px rgba(22, 55, 145, 0.10);
+  --shadow-cta: 0 4px 14px rgba(22, 55, 145, 0.22);
+  --shadow-cta-hover: 0 8px 22px rgba(22, 55, 145, 0.28);
+
+  /* Radii */
+  --radius-card: 20px;
+  --radius-inset: 14px;
+  --radius-media: 16px;
+  --radius-panel: 28px;
+  --radius-pill: 999px;
+
+  /* Layout */
+  --container: 72rem;          /* 1152px content width */
+  --container-wide: 80rem;     /* 1280px header / footer / stats */
+  --gutter: 1.25rem;           /* 20px mobile side padding */
+  --section-y: clamp(4rem, 2rem + 5vw, 6rem); /* 64px mobile -> 96px max at lg+ (one rhythm for every section) */
+  --header-offset: 96px;       /* fixed header height + top gap */
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 200ms;   /* hover, colour, small UI */
+  --dur-base: 350ms;   /* tabs, toggles, card swaps */
+  --dur-reveal: 600ms; /* scroll-in reveals */
+  --reveal-y: 24px;
 }
 
 
@@ -112,10 +193,18 @@
     font-family: var(--font-title);
   }
 
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-padding-top: var(--header-offset);
+  }
+
   body {
     @apply font-sans antialiased bg-background text-foreground;
     overflow-x: hidden;
     width: 100%;
+    text-rendering: optimizeLegibility;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   html,
@@ -124,15 +213,334 @@
     max-width: 100%;
     overflow-x: hidden;
   }
+
+  /* `clip` prevents horizontal scroll WITHOUT turning html/body into scroll
+     containers, so `position: sticky` and scroll-linked effects keep working. */
+  @supports (overflow: clip) {
+    html,
+    body,
+    #root {
+      overflow-x: clip;
+    }
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: rgba(98, 170, 222, 0.28);
+    color: #1a2236;
+  }
+
+  /* Consistent, accessible keyboard focus (mouse clicks unaffected) */
+  :where(a, button, [role="button"], input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--brand-sky);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Subtle brand scrollbar */
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(22, 55, 145, 0.25) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(22, 55, 145, 0.22);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(22, 55, 145, 0.4);
+    background-clip: padding-box;
+  }
 }
 
-/* === ADDED AURORA STYLES HERE FOR BETTER ORGANIZATION === */
+/* ==================================================================
+   AUTONEX SECTION PRIMITIVES — opt-in classes for section owners.
+   In @layer components so Tailwind utilities can still override.
+   ================================================================== */
 @layer components {
+  /* Layout */
+  .container-site {
+    width: 100%;
+    max-width: var(--container);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+  .container-wide {
+    width: 100%;
+    max-width: var(--container-wide);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+  @media (min-width: 640px) {
+    .container-site, .container-wide { padding-inline: 1.5rem; }
+  }
+  @media (min-width: 1024px) {
+    .container-site, .container-wide { padding-inline: 2rem; }
+  }
+  .section-y {
+    padding-block: var(--section-y);
+  }
+  .section-head {
+    text-align: center;
+    max-width: 56rem;
+    margin-inline: auto;
+    margin-bottom: clamp(3rem, 6vw, 4rem);
+  }
 
-  /* Aurora Effect for Badges */
+  /* Eyebrow pill (static — no rotating border) */
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1.125rem;
+    margin-bottom: 1.5rem;
+    border-radius: var(--radius-pill);
+    background: var(--chip-bg);
+    border: 1px solid var(--chip-line);
+    box-shadow: none;
+    color: var(--brand-navy);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .eyebrow > svg {
+    width: 0.875rem;
+    height: 0.875rem;
+    flex-shrink: 0;
+    color: var(--brand-navy);
+  }
+
+  /* Section title (h2) */
+  .section-title {
+    font-family: var(--font-title);
+    font-weight: 500;
+    font-size: clamp(2.25rem, 1.2rem + 4.2vw, 4.5rem); /* 36px -> 72px */
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+  .text-gradient-brand {
+    background-image: var(--brand-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  .section-lead {
+    margin-top: 1.25rem;
+    max-width: 40rem;
+    margin-inline: auto;
+    font-size: clamp(1rem, 0.95rem + 0.3vw, 1.125rem);
+    line-height: 1.65;
+    color: var(--ink-2);
+  }
+
+  /* L0 — optional very subtle section wash */
+  .section-wash {
+    background: var(--surface-tint);
+  }
+
+  /* L1 — card (opaque white so nothing shows through) */
+  .card-surface {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  /* L2 — inset / nested panel. Flat: no shadow, gradient or coloured bar */
+  .panel-inset {
+    background: var(--surface-inset);
+    border: 1px solid var(--line-inset);
+    border-radius: var(--radius-inset);
+    box-shadow: none;
+  }
+
+  /* Chip / pill */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.3125rem 0.75rem;
+    border-radius: var(--radius-pill);
+    background: var(--chip-bg);
+    border: 1px solid var(--chip-line);
+    color: var(--brand-navy);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* Icon tile — ONE token for every section (48px, r12, no border, navy icon) */
+  .icon-tile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0.75rem;
+    background: var(--chip-bg);
+    border: 0;
+    box-shadow: none;
+    color: var(--brand-navy);
+  }
+  .icon-tile-lg {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 0.875rem;
+  }
+  /* Legacy alias: kept for compatibility, now identical to .icon-tile */
+  .icon-tile-sm {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0.75rem;
+  }
+  .icon-tile > svg {
+    width: 1.375rem;
+    height: 1.375rem;
+    color: var(--brand-navy);
+  }
+  .icon-tile-lg > svg {
+    width: 1.625rem;
+    height: 1.625rem;
+  }
+
+  /* Big metric numbers — solid navy, same in every section */
+  .metric-number {
+    color: var(--brand-navy);
+    font-family: var(--font-title);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Status / bullet dot */
+  .dot {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 999px;
+    background: var(--brand-navy);
+  }
+  .dot-sky {
+    background: var(--brand-sky);
+  }
+
+  /* Flat hairline divider (replaces gradient hairlines) */
+  .divider {
+    height: 1px;
+    width: 100%;
+    background: var(--line-inset);
+    border: 0;
+  }
+
+  /* Light media frame for videos / images */
+  .media-frame {
+    position: relative;
+    overflow: hidden;
+    background: var(--surface-inset);
+    border: 1px solid var(--media-line);
+    border-radius: var(--radius-media);
+    box-shadow: var(--shadow-card);
+  }
+  .media-frame > video,
+  .media-frame > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+  .card-hover {
+    transition:
+      transform var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
+  }
+  .card-hover:hover {
+    transform: translateY(-2px);
+    border-color: var(--line-strong);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  /* Buttons */
+  .btn-primary,
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    min-height: 3rem;
+    padding: 0.875rem 1.75rem;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      transform var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+  .btn-primary {
+    background-image: var(--brand-gradient-cta);
+    background-color: var(--brand-navy);
+    color: #ffffff;
+    border: 1px solid transparent;
+    box-shadow: var(--shadow-cta);
+  }
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    background-color: var(--brand-mid);
+    box-shadow: var(--shadow-cta-hover);
+  }
+  .btn-primary:active,
+  .btn-secondary:active {
+    transform: translateY(0) scale(0.98);
+  }
+  .btn-secondary {
+    background: #ffffff;
+    color: var(--brand-navy);
+    border: 1px solid rgba(22, 55, 145, 0.25);
+  }
+  .btn-secondary:hover {
+    background: var(--chip-bg);
+    border-color: rgba(22, 55, 145, 0.45);
+  }
+}
+
+/* === Legacy aurora / animated-border classes ===
+   Neutralised: conic/rotating glows are not part of the colour system.
+   Kept as on-brand no-ops so any leftover markup still renders cleanly. */
+@layer components {
   .animate-pulse-strong {
-    animation: pulse-strong 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-    transform-origin: center;
+    animation: none;
   }
 
   .aurora-container {
@@ -140,56 +548,22 @@
   }
 
   .aurora-background {
-    content: '';
-    position: absolute;
-    /* This element is now the same size as its parent, with no overflow */
-    inset: 0px;
-    border-radius: inherit;
-    /* The background and animation are applied here directly */
-    background: conic-gradient(from 0deg at 50% 50%, hsl(var(--primary)/0.5), hsl(var(--primary)/0), hsl(var(--primary)/0.5));
-    animation: rotateAurora 4s linear infinite;
-    /* We animate the transform property, which is safe for layout */
-    transform-origin: center;
+    display: none;
   }
 
-
-  /* Aurora Effect for Buttons */
   .aurora-container-button {
-    background-color: hsl(var(--primary));
-    box-shadow: 0 0 40px hsl(var(--primary) / 0.4);
+    background-color: var(--brand-navy);
+    background-image: var(--brand-gradient-cta);
+    box-shadow: var(--shadow-cta);
   }
 
   .aurora-background-button {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 150%;
-    height: 300%;
-    background: linear-gradient(0deg, transparent, hsl(var(--primary)/0.8), transparent);
-    opacity: 0;
-    transition: opacity 0.3s ease;
-    animation: rotateAurora 4s linear infinite;
-  }
-
-  .aurora-container-button:hover .aurora-background-button {
-    @apply opacity-100;
-  }
-
-  /* Animated bottom gradient border for cards */
-  @keyframes gradient-slide-x {
-    0% {
-      background-position: 0% 0;
-    }
-
-    100% {
-      background-position: 200% 0;
-    }
+    display: none;
   }
 
   .shadcn-card::after {
-    background-size: 200% 100% !important;
-    animation: gradient-slide-x 3s linear infinite !important;
+    content: none !important;
+    display: none !important;
   }
 }
 
@@ -261,4 +635,46 @@
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after {
     inset: -1px;
   }
+}
+
+/* ==================================================================
+   REDUCED MOTION — neutralise CSS animations/transitions site-wide.
+   (framer-motion / GSAP must also check the preference in JS.)
+   ================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==================================================================
+   LENIS smooth scroll — required base styles.
+   Without these, embedded iframes (Google Map) swallow the wheel and
+   native smooth-scroll fights Lenis, making scroll feel stuck.
+   ================================================================== */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+.lenis.lenis-scrolling iframe {
+  pointer-events: none;
 }

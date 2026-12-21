@@ -10,6 +10,7 @@ import IndustriesScene from "@/components/IndustriesScene";
 import StayUpdated from "@/components/StayUpdated";
 import Footer from "@/components/Footer";
 import { useEffect } from "react";
+import { scrollTo, HEADER_OFFSET } from "@/lib/lenis";
 
 export default function Home() {
   useEffect(() => {
@@ -17,7 +18,7 @@ export default function Home() {
       const id = window.location.hash.replace("#", "");
       const el = document.getElementById(id);
       if (el) {
-        setTimeout(() => el.scrollIntoView({ behavior: "smooth" }), 50);
+        setTimeout(() => scrollTo(el, { offset: HEADER_OFFSET }), 50);
       }
     }
   }, []);

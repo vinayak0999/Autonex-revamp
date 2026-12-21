@@ -1,19 +1,17 @@
-import { useState } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, MotionConfig, useReducedMotion } from "framer-motion";
 import {
   ShieldCheck,
   MapPin,
   GitBranch,
   ClipboardList,
   ArrowRight,
-  Zap,
   CheckCircle,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import { Section } from "@/components/motion/Section";
 
 /* ─── Product data ───────────────────────────────────────────────── */
 const products = [
@@ -21,25 +19,24 @@ const products = [
     id: "vigil",
     icon: ShieldCheck,
     name: "V.I.G.I.L",
-    fullName: "Visual Intelligence & Guard Inspection Layer",
-    tagline: "See every safety risk in real time, on your existing cameras.",
+    fullName: "Visual Intelligence Grid for Industries & Logistics",
+    tagline: "See → Decide → Act. Real-time AI on the CCTV you already have.",
     description:
-      "V.I.G.I.L turns your existing CCTV infrastructure into a 24/7 AI safety officer. It detects PPE violations, zone breaches, unsafe postures, and machine anomalies — and alerts you before an incident happens.",
+      "V.I.G.I.L is your virtual safety officer that never blinks. It reads your existing CCTV 24/7, checks every zone against its rules, alerts workers on floor speakers and WhatsApp, stops the line automatically when it must, and keeps an audit trail of every event. Runs on a closed network, footage stays on site.",
     detections: [
-      "Helmet / PPE compliance — hard hats, vests, gloves, safety footwear",
-      "Zone breach detection — unauthorised entry into hazardous areas",
-      "Unsafe postures — ergonomic risk identification before injury",
-      "Machine anomalies — vibration, heat, guard violation alerts",
-      "Proximity risks — workers near moving machinery or cranes",
-      "Housekeeping / 5S — fire exit and walkway compliance",
+      "Safety & PPE: helmets, vests, gloves, harness at height, no helmet near crane",
+      "Fire, smoke & hot work: early flame, welding sparks, missing fire watch or extinguisher",
+      "Zones & access: restricted-zone intrusion, blocked passageways, face recognition, visitors",
+      "Vehicles & logistics: number plates, entry/exit, no-parking zones, loading & unloading",
+      "Production & quality: bundle/box count, colour mismatch, cycle time, machine idle",
+      "Plant & assets: reads machine screens and pressure gauges, camera tamper, SOP compliance",
     ],
-    setup: "Live in 1 week",
-    cost: "Lowest recurring cost in market",
-    result: "50% drop in safety incidents — first month",
+    setup: "First use case live in 7 days",
+    cost: "No new floor hardware · footage stays on site",
+    result: "50% fewer incidents in month one · 99%+ detection accuracy",
     caseStudy:
-      "Client wanted to track safety violations near a load crane when it arrives. Autonex took 2 weeks of footage — 99% detection accuracy on day one of go-live.",
+      "Client needed safety violations caught only inside active crane operating zones. We fine-tuned the model on 2 weeks of site footage and configured zone-specific detection. Result: 99%+ accuracy, 50% fewer incidents in month one, every flag logged with photo and timestamp.",
     industry: "Energy Sector",
-    color: "#62AADE",
     images: [
       "/assets/products/vigil/img_1.jpeg",
       "/assets/products/vigil/img_2.jpeg",
@@ -56,19 +53,18 @@ const products = [
       "WIL gives every item in your warehouse a precise, live location — accurate to 5cm. Forklifts navigate turn-by-turn to the item. Workers search on mobile and go straight there. No more roaming, no more guessing.",
     detections: [
       "5cm item location accuracy across any warehouse size",
-      "Turn-by-turn forklift HMI navigation to any item",
+      "Turn-by-turn directions to any item on a screen in the forklift",
       "Auto-links item weight via camera — no manual entry",
       "1-week ERP integration: SAP, Oracle, Tally, or standalone",
       "Works across shifts and teams with no retraining",
       "Cycle counts done on mobile — results immediate",
     ],
-    setup: "Live in 3 weeks",
+    setup: "First use case live in 3 weeks",
     cost: "One-time setup + low AMC",
-    result: "Stock retrieval time down 70% in first month",
+    result: "Up to 70% faster stock retrieval in month one",
     caseStudy:
       "100,000+ heavy raw materials across 20,000 sq ft+ multi-aisle warehouse. Stock audits took 2–3 days monthly. After WIL: retrieval in seconds, forklift idle time down 40%.",
     industry: "Packaging Industry",
-    color: "#E8A838",
     images: [
       "/assets/products/wil/warehouse.jpeg",
       "/assets/products/wil/forklift-ai-system.jpeg",
@@ -94,11 +90,10 @@ const products = [
     ],
     setup: "POC in 6–8 weeks",
     cost: "Zero capex — no new machines",
-    result: "+4% daily throughput — delivered at Mahindra & John Deere",
+    result: "+4% daily throughput — delivered at leading automotive OEMs",
     caseStudy:
       "Automotive OEM wanted to increase throughput without new capex. Digital Twin identified three bottlenecks invisible to the production team. Result: +4% daily throughput, zero new equipment.",
     industry: "Automotive OEM",
-    color: "#9B8AE8",
     images: [
       "/assets/products/digital-twin/img_1.png",
       "/assets/products/digital-twin/img_2.png",
@@ -128,7 +123,6 @@ const products = [
     caseStudy:
       "Packaging client had daily dispatch mismatches causing customer disputes. After eBMR: 99%+ accuracy on dispatch, zero mismatches in 4 months running.",
     industry: "Packaging Industry",
-    color: "#34C77B",
     images: [
       "/assets/products/erp/img_2.png",
       "/assets/products/erp/img_3.png",
@@ -138,106 +132,275 @@ const products = [
   },
 ];
 
+/* ─── VIGIL detection clips ─────────────────────────────────────── */
+const vigilClips = [
+  { id: "helmet",       title: "Helmet Detection",            desc: "Every worker in frame checked for a helmet near heavy machinery. Violation flagged the instant it happens." },
+  { id: "fire",         title: "Fire Detection",              desc: "Early flame flagged straight from camera footage, even amid sparks, glare and steam. Alert escalates as fire spreads." },
+  { id: "extinguisher", title: "No Fire Extinguisher Present", desc: "Designated mount points checked continuously. An empty mount is flagged before it is needed." },
+  { id: "passageway",   title: "Passageway Blocked",          desc: "Aisles and emergency passageways checked against a clear baseline. Stock or debris in the way is flagged." },
+  { id: "gloves",       title: "Safety Gloves Detection",     desc: "Glove compliance checked at the workstation during manual handling. Missing gloves raise an instant alert." },
+  { id: "vest",         title: "Safety Vest Detection",       desc: "High-visibility vest compliance across the monitored zone, without manual patrolling." },
+  { id: "gauge",        title: "Pressure Gauge Monitoring",   desc: "The gauge dial is read from the camera feed. Out-of-range readings are flagged before they become failures." },
+  { id: "parking",      title: "No Parking Zone",             desc: "Marked no-parking zones watched round the clock. A vehicle stopping in the zone is flagged right away." },
+  { id: "welding",      title: "Welding Spark Detection",     desc: "Welding sparks tracked live from the camera feed. Sparks spraying beyond the work zone raise an instant alert." },
+];
+
+/* Per-clip poster/video framing for non-16:9 sources (gauge is portrait). */
+const clipFraming: Record<string, string> = {
+  gauge: "50% 68%",
+};
+
+/* Baked-in pillarbox bars / top caption strips in the source: zoom past them so
+   no black bars show. Top-strip clips zoom from the bottom edge so only the top
+   (the dark strip) is pushed out of frame. */
+const clipZoom: Record<string, number> = {
+  fire: 1.61,
+  passageway: 1.05,
+  gloves: 1.08,
+  vest: 1.08,
+};
+const clipOrigin: Record<string, string> = {
+  passageway: "50% 100%",
+  gloves: "50% 100%",
+  vest: "50% 100%",
+};
+
+/* ERP screen recordings carry black pillar bars, a dark app sidebar and a fade
+   to black along the bottom. Each one is cropped to its light content area
+   (fractions of the source: left x, top y, visible width w; source aspect a)
+   and shown in a 16:9 frame so the screenshot fills it edge to edge. */
+type Crop = { x: number; y: number; w: number; a: number };
+const ERP_APP: Omit<Crop, "a"> = { x: 0.165, y: 0.008, w: 0.815 };
+const galleryCrops: Record<string, Crop> = {
+  "/assets/products/erp/img_1.png": { x: 0.14, y: 0.005, w: 0.72, a: 3020 / 1496 },
+  "/assets/products/erp/img_2.png": { ...ERP_APP, a: 3020 / 1684 },
+  "/assets/products/erp/img_3.png": { ...ERP_APP, a: 3020 / 1684 },
+  "/assets/products/erp/img_4.png": { ...ERP_APP, a: 3020 / 1684 },
+};
+/* Products whose gallery is screen recordings (16:9 frame instead of 4:3). */
+const screenGallery: Record<string, boolean> = { "ai-erp": true };
+
+/* Absolute positioning that shows exactly the crop region inside a 16:9 box. */
+function cropStyle(c: Crop): CSSProperties {
+  const frameAspect = 16 / 9;
+  return {
+    position: "absolute",
+    width: `${100 / c.w}%`,
+    height: "auto",
+    maxWidth: "none",
+    left: `${(-c.x / c.w) * 100}%`,
+    top: `${-c.y * (frameAspect / (c.w * c.a)) * 100}%`,
+  };
+}
+
+const EASE = [0.16, 1, 0.3, 1] as const;
+
+/* ─── Strict surface system (explicit so it holds regardless of shared tokens) ─── */
+const NAVY = "#163791";
+const INK = "#1a2236";
+const BODY = "rgba(26,34,54,0.72)";
+const MUTED = "rgba(26,34,54,0.56)";
+/* L1 card */
+const L1 =
+  "bg-white border border-[rgba(22,55,145,0.10)] rounded-[20px] shadow-[0_1px_2px_rgba(16,24,40,0.04),0_8px_24px_rgba(22,55,145,0.06)]";
+const L1_HOVER =
+  "transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-[rgba(22,55,145,0.20)] hover:shadow-[0_2px_4px_rgba(16,24,40,0.05),0_14px_32px_rgba(22,55,145,0.10)]";
+/* L2 inset panel */
+const L2 = "bg-[#f5f7fb] border border-[rgba(22,55,145,0.08)] rounded-[14px]";
+/* Chip */
+const CHIP = "bg-[#eef3fb] border border-[rgba(22,55,145,0.12)] rounded-full";
+
+/* Plays only while on screen; never autoplays under reduced motion. */
+function ClipVideo({ id, title }: { id: string; title: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const reduce = useReducedMotion();
+
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || reduce) return;
+    v.muted = true;
+    if (typeof IntersectionObserver === "undefined") {
+      v.play().catch(() => {});
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) v.play().catch(() => {});
+        else v.pause();
+      },
+      { threshold: 0.25 },
+    );
+    io.observe(v);
+    return () => io.disconnect();
+  }, [reduce]);
+
+  const zoom = clipZoom[id];
+  return (
+    <div className="relative aspect-video overflow-hidden bg-[#f5f7fb]">
+    <video
+      ref={ref}
+      src={`/assets/products/vigil/clips/${id}.mp4`}
+      poster={`/assets/products/vigil/clips/${id}.jpg`}
+      className="block w-full h-full object-cover"
+      style={{
+        objectPosition: clipFraming[id] ?? "50% 50%",
+        transform: zoom ? `scale(${zoom})` : undefined,
+        transformOrigin: clipOrigin[id] ?? "50% 50%",
+      }}
+      muted
+      loop
+      playsInline
+      controls={!!reduce}
+      preload="none"
+      aria-label={`${title} demo clip`}
+    />
+    </div>
+  );
+}
+
+function VigilClips() {
+  return (
+    <motion.div
+      id="vigil-clips"
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.05 }}
+      transition={{ duration: 0.6, ease: EASE }}
+    >
+      <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
+        <div className="eyebrow max-w-full whitespace-normal sm:whitespace-nowrap">
+          V.I.G.I.L · Detection clips
+        </div>
+        <h3 className="font-title text-[1.75rem] sm:text-4xl font-medium tracking-[-0.02em] leading-tight" style={{ color: INK }}>
+          See it run on real shop floors
+        </h3>
+        <p className="mt-4 max-w-2xl mx-auto text-base sm:text-lg leading-relaxed" style={{ color: BODY }}>
+          Live edge AI, processed on-site, with an instant alert on every violation. All on existing CCTV, no new cameras needed.
+        </p>
+      </div>
+      {/* Centred flex-wrap: 8 clips = 3/3/2 (last row centred), 9 clips = 3/3/3 */}
+      <div className="flex flex-wrap justify-center gap-5 lg:gap-6">
+        {vigilClips.map((clip) => (
+          <div
+            key={clip.id}
+            className={`${L1} ${L1_HOVER} overflow-hidden flex flex-col w-full sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-3rem)/3)]`}
+          >
+            <ClipVideo id={clip.id} title={clip.title} />
+            <div className="p-5 flex-1 border-t border-[#e6ebf5]">
+              <p
+                className="text-[17px] font-medium leading-snug tracking-[-0.01em] mb-1.5"
+                style={{ color: INK, fontFamily: "var(--font-title)" }}
+              >
+                {clip.title}
+              </p>
+              <p className="text-sm leading-relaxed" style={{ color: BODY }}>{clip.desc}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </motion.div>
+  );
+}
+
 /* ─── Image Gallery sub-component ───────────────────────────────── */
 function ProductGallery({
   images,
-  color,
   name,
+  screen,
 }: {
   images: string[];
-  color: string;
   name: string;
+  screen?: boolean;
 }) {
   const [active, setActive] = useState(0);
 
   const prev = () => setActive((a) => (a - 1 + images.length) % images.length);
   const next = () => setActive((a) => (a + 1) % images.length);
 
+  const arrowCls =
+    "absolute top-1/2 -translate-y-1/2 w-10 h-10 rounded-full border border-[rgba(22,55,145,0.12)] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.06)] flex items-center justify-center text-[#163791] transition-[border-color] duration-200 ease-out hover:border-[rgba(22,55,145,0.24)]";
+
   return (
-    <div className="flex flex-col gap-4 h-full">
-      {/* Main image */}
+    <div className="flex flex-col gap-3">
+      {/* Main image — fixed 4:3 frame so every product's gallery matches */}
       <div
-        className="relative rounded-2xl overflow-hidden border border-[#163791]/10 flex-1"
-        style={{ minHeight: 280 }}
+        className={`relative ${screen ? "aspect-video" : "aspect-[4/3]"} rounded-[16px] overflow-hidden border border-[#e6ebf5] bg-[#f5f7fb]`}
       >
-        <AnimatePresence mode="wait">
+        <AnimatePresence initial={false}>
           <motion.img
             key={active}
             src={images[active]}
             alt={`${name} screenshot ${active + 1}`}
-            initial={{ opacity: 0, scale: 1.03 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.97 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full h-full object-cover"
-            style={{ minHeight: 280 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.35, ease: EASE }}
+            className={galleryCrops[images[active]] ? "block" : "absolute inset-0 w-full h-full object-cover"}
+            style={galleryCrops[images[active]] ? cropStyle(galleryCrops[images[active]]) : undefined}
           />
         </AnimatePresence>
 
-        {/* Gradient overlay at bottom */}
-        <div
-          className="absolute inset-x-0 bottom-0 h-20 pointer-events-none"
-          style={{
-            background: `linear-gradient(to top, ${color}18, transparent)`,
-          }}
-        />
-
-        {/* Prev / Next arrows */}
         {images.length > 1 && (
           <>
-            <button
-              onClick={prev}
-              aria-label="Previous image"
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full border border-white/20 bg-white/70 backdrop-blur flex items-center justify-center hover:bg-white/90 transition-colors shadow-md"
-            >
-              <ChevronLeft className="w-4 h-4 text-[#1a2236]" />
+            <button onClick={prev} aria-label="Previous image" className={`${arrowCls} left-3`}>
+              <ChevronLeft className="w-4 h-4" />
             </button>
-            <button
-              onClick={next}
-              aria-label="Next image"
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full border border-white/20 bg-white/70 backdrop-blur flex items-center justify-center hover:bg-white/90 transition-colors shadow-md"
-            >
-              <ChevronRight className="w-4 h-4 text-[#1a2236]" />
+            <button onClick={next} aria-label="Next image" className={`${arrowCls} right-3`}>
+              <ChevronRight className="w-4 h-4" />
             </button>
+
+            {/* Dot indicator */}
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1.5 border border-[rgba(22,55,145,0.10)]">
+              {images.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => setActive(i)}
+                  aria-label={`Go to image ${i + 1}`}
+                  aria-current={i === active}
+                  className="h-1.5 rounded-full transition-[width,background-color] duration-base ease-out-expo"
+                  style={{
+                    width: i === active ? 18 : 6,
+                    background: i === active ? NAVY : "rgba(22,55,145,0.22)",
+                  }}
+                />
+              ))}
+            </div>
           </>
         )}
-
-        {/* Dot indicator */}
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
-          {images.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => setActive(i)}
-              aria-label={`Go to image ${i + 1}`}
-              className="rounded-full transition-all duration-300"
-              style={{
-                width: i === active ? 20 : 6,
-                height: 6,
-                background: i === active ? color : "rgba(22,55,145,0.2)",
-              }}
-            />
-          ))}
-        </div>
       </div>
 
       {/* Thumbnails */}
       {images.length > 1 && (
-        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${images.length}, 1fr)` }}>
+        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${images.length}, minmax(0, 1fr))` }}>
           {images.map((src, i) => (
             <button
               key={i}
               onClick={() => setActive(i)}
-              className="relative rounded-xl overflow-hidden border-2 transition-all duration-200"
+              aria-label={`Show image ${i + 1}`}
+              className="relative block rounded-[10px] overflow-hidden border-2 bg-[#f5f7fb] transition-[opacity,border-color] duration-200 ease-out hover:!opacity-100"
               style={{
-                borderColor: i === active ? color : "rgba(22,55,145,0.1)",
-                opacity: i === active ? 1 : 0.55,
+                borderColor: i === active ? NAVY : "#e6ebf5",
+                opacity: i === active ? 1 : 0.7,
               }}
             >
-              <img
-                src={src}
-                alt={`${name} thumbnail ${i + 1}`}
-                className="w-full h-16 object-cover"
-              />
+              {galleryCrops[src] ? (
+                <span className="relative block w-full aspect-video">
+                  <img
+                    src={src}
+                    alt={`${name} thumbnail ${i + 1}`}
+                    loading="lazy"
+                    className="block"
+                    style={cropStyle(galleryCrops[src])}
+                  />
+                </span>
+              ) : (
+                <img
+                  src={src}
+                  alt={`${name} thumbnail ${i + 1}`}
+                  loading="lazy"
+                  className="block w-full h-14 sm:h-16 object-cover"
+                />
+              )}
             </button>
           ))}
         </div>
@@ -256,182 +419,104 @@ function ProductBlock({
 }) {
   const Icon = product.icon;
   const isReversed = index % 2 !== 0;
+  const labelCls =
+    "text-[11px] uppercase tracking-[0.16em] font-semibold text-[#163791]";
 
   return (
     <motion.div
       id={product.id}
-      initial={{ opacity: 0, y: 60 }}
+      initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.08 }}
-      transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-      className="relative rounded-3xl border border-[#163791]/10 bg-white shadow-lg shadow-black/[0.03] overflow-hidden mb-20 last:mb-0"
+      viewport={{ once: true, amount: 0.05 }}
+      transition={{ duration: 0.6, ease: EASE }}
+      className={`relative ${L1} overflow-clip`}
     >
-      {/* Top accent bar */}
-      <div
-        className="h-[3px] w-full"
-        style={{
-          background: `linear-gradient(90deg, ${product.color}, transparent 70%)`,
-        }}
-      />
 
-      <div
-        className={`p-8 md:p-12 grid grid-cols-1 lg:grid-cols-2 gap-12 items-start ${
-          isReversed ? "lg:[direction:rtl]" : ""
-        }`}
-      >
-        {/* ── Left: Info ── */}
-        <div className={isReversed ? "lg:[direction:ltr]" : ""}>
+      <div className="p-6 sm:p-8 lg:p-12 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 items-start">
+        {/* ── Info ── */}
+        <div className="min-w-0">
           {/* Header */}
           <div className="flex items-center gap-4 mb-6">
-            <div
-              className="w-14 h-14 rounded-2xl flex items-center justify-center border border-[#163791]/10 flex-shrink-0"
-              style={{ background: `${product.color}15` }}
-            >
-              <Icon className="w-7 h-7" style={{ color: product.color }} />
+            <div className="w-14 h-14 rounded-[14px] flex items-center justify-center flex-shrink-0 bg-[#eef3fb]">
+              <Icon className="w-7 h-7" style={{ color: NAVY }} />
             </div>
-            <div>
-              <h2
-                className="text-3xl font-bold"
-                style={{ color: product.color }}
-              >
+            <div className="min-w-0">
+              <h2 className="font-title text-[1.75rem] sm:text-3xl font-semibold tracking-[-0.02em] leading-tight" style={{ color: INK }}>
                 {product.name}
               </h2>
-              <p className="text-foreground/45 text-sm">{product.fullName}</p>
+              <p className="mt-1 text-sm leading-snug" style={{ color: MUTED }}>{product.fullName}</p>
             </div>
           </div>
 
-          <p className="text-xl font-semibold text-foreground/80 mb-4 leading-snug">
+          <p className="text-lg sm:text-xl font-semibold mb-4 leading-snug" style={{ color: INK }}>
             {product.tagline}
           </p>
-          <p className="text-foreground/55 leading-relaxed mb-8">
+          <p className="leading-relaxed mb-8" style={{ color: BODY }}>
             {product.description}
           </p>
 
-          {/* Capability pills */}
+          {/* Capabilities */}
           <ul className="space-y-3 mb-8">
             {product.detections.map((feature, fi) => (
-              <motion.li
+              <li
                 key={fi}
-                initial={{ opacity: 0, x: -10 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: fi * 0.06 }}
-                className="flex items-start gap-3 text-sm text-foreground/65"
+                className="flex items-start gap-3 text-[15px] leading-relaxed"
+                style={{ color: BODY }}
               >
                 <CheckCircle
-                  className="w-4 h-4 mt-0.5 flex-shrink-0"
-                  style={{ color: product.color }}
+                  className="w-4 h-4 mt-[0.3rem] flex-shrink-0"
+                  style={{ color: NAVY }}
                 />
-                {feature}
-              </motion.li>
+                <span>{feature}</span>
+              </li>
             ))}
           </ul>
 
           {/* Stat badges */}
-          <div className="flex flex-wrap gap-3 mb-8">
-            <span
-              className="text-xs font-bold uppercase tracking-wide px-4 py-2 rounded-full border"
-              style={{
-                color: product.color,
-                borderColor: `${product.color}40`,
-                background: `${product.color}10`,
-              }}
-            >
+          <div className="flex flex-wrap gap-2.5 mb-8">
+            <span className={`inline-flex items-center text-xs font-semibold leading-snug px-4 py-2 ${CHIP} text-[#163791]`}>
               {product.setup}
             </span>
-            <span
-              className="text-xs font-medium px-4 py-2 rounded-full border"
-              style={{
-                color: `${product.color}cc`,
-                borderColor: `${product.color}25`,
-                background: `${product.color}08`,
-              }}
-            >
+            <span className={`inline-flex items-center text-xs font-semibold leading-snug px-4 py-2 ${CHIP} text-[#163791]`}>
               {product.cost}
             </span>
           </div>
 
           {/* Real result */}
-          <div
-            className="rounded-2xl p-5 border mb-6"
-            style={{
-              borderColor: `${product.color}25`,
-              background: `${product.color}08`,
-            }}
-          >
-            <p
-              className="text-xs uppercase tracking-widest font-bold mb-1"
-              style={{ color: product.color }}
-            >
+          <div className={`${L2} p-5 sm:p-6 mb-3`}>
+            <p className={`${labelCls} mb-2`}>
               Real Result
             </p>
-            <p className="text-foreground/80 font-semibold text-base">
+            <p className="font-semibold text-base leading-snug" style={{ color: INK }}>
               {product.result}
             </p>
           </div>
 
           {/* Case study — highlighted */}
-          <div
-            className="rounded-2xl p-5 border mb-8 relative overflow-hidden"
-            style={{
-              borderColor: `${product.color}45`,
-              background: `linear-gradient(135deg, ${product.color}08 0%, rgba(245,247,252,0.95) 100%)`,
-              boxShadow: `0 4px 24px ${product.color}10, inset 0 1px 0 rgba(255,255,255,0.8)`,
-            }}
-          >
-            {/* Top accent bar */}
-            <div style={{
-              position: "absolute", top: 0, left: 0, right: 0, height: 2,
-              background: `linear-gradient(90deg, ${product.color}, transparent 70%)`,
-              borderRadius: "12px 12px 0 0",
-            }} />
+          <div className={`${L2} p-5 sm:p-6 mb-8`}>
+            <p className={`${labelCls} mb-2`}>
+              Case Study — {product.industry}
+            </p>
 
-            {/* Label + large quote icon */}
-            <div className="flex items-center justify-between mb-3">
-              <p
-                className="text-[10px] uppercase tracking-widest font-black"
-                style={{ color: product.color }}
-              >
-                ✦ Case Study — {product.industry}
-              </p>
-              <span
-                className="text-4xl font-black leading-none select-none"
-                style={{ color: product.color, opacity: 0.25, fontFamily: "Georgia, serif" }}
-              >
-                &ldquo;
-              </span>
-            </div>
-
-            <p className="text-sm leading-relaxed" style={{ color: "#3a4560" }}>
-              <span style={{ color: product.color, fontWeight: 700 }}>&ldquo;</span>
+            <p className="text-sm sm:text-[15px] leading-relaxed" style={{ color: BODY }}>
               {product.caseStudy}
-              <span style={{ color: product.color, fontWeight: 700 }}>&rdquo;</span>
             </p>
           </div>
 
           {/* CTA */}
-          <a
-            href="/contact"
-            id={`cta-${product.id}`}
-            className="group inline-flex items-center gap-2 px-7 py-3.5 rounded-full font-semibold text-sm transition-all duration-300 hover:scale-105 text-white relative overflow-hidden"
-            style={{
-              background: "linear-gradient(135deg, #62AADE 0%, #1e40af 100%)",
-              boxShadow: "0 0 28px rgba(98,170,222,0.35)",
-            }}
-          >
-            <span className="relative z-10 flex items-center gap-2">
-              Book a Free Pilot <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-            </span>
+          <a href="/contact" id={`cta-${product.id}`} className="btn-primary group">
+            Book a Free Pilot
+            <ArrowRight className="w-4 h-4 transition-transform duration-fast ease-out-expo group-hover:translate-x-0.5" />
           </a>
         </div>
 
-        {/* ── Right: Image Gallery ── */}
-        <div className={isReversed ? "lg:[direction:ltr]" : ""}>
-          <ProductGallery
-            images={product.images}
-            color={product.color}
-            name={product.name}
-          />
+        {/* ── Image Gallery (alternates side on desktop, sticks while reading) ── */}
+        <div
+          className={`min-w-0 lg:sticky lg:top-[calc(var(--header-offset)+1.5rem)] ${
+            isReversed ? "lg:order-first" : ""
+          }`}
+        >
+          <ProductGallery images={product.images} name={product.name} screen={screenGallery[product.id]} />
         </div>
       </div>
     </motion.div>
@@ -441,109 +526,95 @@ function ProductBlock({
 /* ─── Page ───────────────────────────────────────────────────────── */
 export default function Products() {
   return (
-    <div>
-      <Header />
-      <main>
-        {/* Page Hero */}
-        <section className="pt-32 pb-16 relative">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#62AADE]/20 bg-[#62AADE]/5 text-sm font-semibold text-[#62AADE] mb-8">
-                <Zap className="w-4 h-4" />
-                Four products. One platform.
-              </div>
-              <h1 className="text-5xl md:text-6xl font-bold text-foreground mb-6 leading-tight">
-                Every factory problem.
-                <br />
-                <span
-                  className="text-transparent bg-clip-text"
-                  style={{
-                    backgroundImage:
-                      "linear-gradient(135deg, #62AADE 0%, #163791 100%)",
-                  }}
-                >
-                  Solved.
-                </span>
-              </h1>
-              <p className="text-xl text-foreground/55 max-w-2xl mx-auto leading-relaxed">
-                Start with the product that solves your biggest pain. Each
-                module is standalone. Prove ROI before expanding.
-              </p>
-            </motion.div>
+    <MotionConfig reducedMotion="user">
+      <div>
+        <Header />
+        <main>
+          {/* Page Hero */}
+          <section
+            className="relative pb-10 sm:pb-14"
+            style={{ paddingTop: "calc(var(--header-offset) + clamp(2rem, 5vw, 4rem))" }}
+          >
+            <div className="container-site text-center">
+              <motion.div
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, ease: EASE }}
+              >
+                <div className="eyebrow max-w-full whitespace-normal sm:whitespace-nowrap">
+                  Four products. One platform.
+                </div>
+                <h1 className="section-title">
+                  Every factory problem.
+                  <br />
+                  <span>Solved.</span>
+                </h1>
+                <p className="section-lead">
+                  Start with the product that solves your biggest pain. Each
+                  module is standalone. Prove ROI before expanding.
+                </p>
+              </motion.div>
 
-            {/* Jump links */}
-            <motion.div
-              className="flex flex-wrap justify-center gap-3 mt-10"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.3 }}
-            >
-              {products.map((p) => (
-                <a
-                  key={p.id}
-                  href={`#${p.id}`}
-                  className="px-5 py-2.5 rounded-full text-sm font-semibold border transition-all duration-300 hover:scale-105"
-                  style={{
-                    color: "#1a2236",
-                    borderColor: "rgba(22,55,145,0.25)",
-                    background: "rgba(22,55,145,0.06)",
-                  }}
-                  onMouseEnter={e => {
-                    (e.currentTarget as HTMLElement).style.color = p.color;
-                    (e.currentTarget as HTMLElement).style.borderColor = p.color + "70";
-                    (e.currentTarget as HTMLElement).style.background = p.color + "15";
-                  }}
-                  onMouseLeave={e => {
-                    (e.currentTarget as HTMLElement).style.color = "#1a2236";
-                    (e.currentTarget as HTMLElement).style.borderColor = "rgba(22,55,145,0.25)";
-                    (e.currentTarget as HTMLElement).style.background = "rgba(22,55,145,0.06)";
-                  }}
-                >
-                  {p.name}
-                </a>
+              {/* Jump links */}
+              <motion.nav
+                aria-label="Products"
+                className="flex flex-wrap justify-center gap-2.5 sm:gap-3 mt-10"
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, ease: EASE, delay: 0.16 }}
+              >
+                {products.map((p) => (
+                  <a
+                    key={p.id}
+                    href={`#${p.id}`}
+                    className={`inline-flex items-center min-h-[40px] px-4 sm:px-5 text-sm font-semibold ${CHIP} text-[#163791] transition-[transform,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-[rgba(22,55,145,0.20)]`}
+                  >
+                    {p.name}
+                  </a>
+                ))}
+              </motion.nav>
+            </div>
+          </section>
+
+          {/* Products */}
+          <section className="relative pt-6 sm:pt-8 pb-16 lg:pb-24">
+            <div className="container-site flex flex-col gap-16 lg:gap-24">
+              {products.map((product, index) => (
+                <Fragment key={product.id}>
+                  <ProductBlock product={product} index={index} />
+                  {product.id === "vigil" && <VigilClips />}
+                </Fragment>
               ))}
-            </motion.div>
-          </div>
-        </section>
+            </div>
+          </section>
 
-        {/* Products */}
-        <Section padding="lg">
-          {products.map((product, index) => (
-            <ProductBlock key={product.id} product={product} index={index} />
-          ))}
-        </Section>
-
-        {/* Bottom CTA */}
-        <section className="py-24 text-center">
-          <div className="mx-auto max-w-2xl px-4">
-            <h2 className="text-3xl font-bold text-foreground mb-4">
-              Not sure where to start?
-            </h2>
-            <p className="text-foreground/55 mb-8 text-lg">
-              Tell us your biggest pain point. We'll recommend the right product
-              and design a free POC around it.
-            </p>
-            <a
-              href="/contact"
-              id="products-bottom-cta"
-              className="group inline-flex items-center gap-3 px-8 py-4 rounded-full font-bold text-base transition-all duration-300 hover:scale-105 text-white relative overflow-hidden"
-              style={{
-                background: "linear-gradient(135deg, #62AADE 0%, #1e40af 100%)",
-                boxShadow: "0 0 40px rgba(98,170,222,0.35)",
-              }}
-            >
-              <span className="relative z-10 flex items-center gap-3">
-                Book a Free Pilot <Zap className="w-4 h-4" />
-              </span>
-            </a>
-          </div>
-        </section>
-      </main>
-      <Footer />
-    </div>
+          {/* Bottom CTA */}
+          <section className="pb-2 sm:pb-4">
+            <div className="container-site">
+              <motion.div
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.6, ease: EASE }}
+                className="px-2 sm:px-12 pt-4 sm:pt-8 text-center"
+              >
+                <h2 className="section-title text-[clamp(1.875rem,1.3rem+2.2vw,3rem)]">
+                  Not sure where to start?
+                </h2>
+                <p className="section-lead">
+                  Tell us your biggest pain point. We'll recommend the right product
+                  and design a free POC around it.
+                </p>
+                <a href="/contact" id="products-bottom-cta" className="btn-primary group mt-8">
+                  Book a Free Pilot
+                  <ArrowRight className="w-4 h-4 transition-transform duration-fast ease-out-expo group-hover:translate-x-0.5" />
+                </a>
+              </motion.div>
+            </div>
+          </section>
+        </main>
+        <Footer hideCta />
+      </div>
+    </MotionConfig>
   );
 }

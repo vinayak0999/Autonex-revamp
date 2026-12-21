@@ -22,7 +22,7 @@ export function initLenis() {
   lenis = new Lenis({
     // ── Feel tuning ───────────────────────────────────────────────────────
     // Shorter on mobile so the scroll settles faster on lower-end devices
-    duration: prefersReducedMotion ? 0 : isMobile ? 0.9 : 1.5,
+    duration: prefersReducedMotion ? 0 : isMobile ? 0.9 : 1.1,
 
     // Custom expo-out easing — starts fast, rests perfectly still
     easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -84,5 +84,18 @@ export function scrollTo(
 ) {
   if (lenis) {
     lenis.scrollTo(target as any, options as any);
+    return;
   }
+  // Fallback when Lenis isn't running (e.g. before init)
+  const el = typeof target === "string" ? document.querySelector(target) : target;
+  const top =
+    typeof el === "number"
+      ? el
+      : el instanceof HTMLElement
+        ? el.getBoundingClientRect().top + window.scrollY + (options.offset ?? 0)
+        : 0;
+  window.scrollTo({ top, behavior: options.immediate ? "auto" : "smooth" });
 }
+
+/** Header height to keep anchored sections from hiding under the fixed header */
+export const HEADER_OFFSET = -88;
