@@ -10,7 +10,7 @@ const sections = [
   },
   {
     title: "2. Description of Services",
-    content: `Autonex AI provides industrial intelligence software products including but not limited to: V.I.G.I.L (Visual Intelligence & Guard Inspection Layer), WIL (Warehouse Intelligence & Logistics), Digital Twin simulation platform, and AI ERP / eBMR (Electronic Batch Manufacturing Records). These products are deployed on-premise or via secure cloud infrastructure and are designed for use in manufacturing, warehousing, and industrial environments.`,
+    content: `Autonex AI provides industrial intelligence software products including but not limited to: V.I.G.I.L (Visual Intelligence & Guard Inspection Layer), WIL (Warehouse Intelligence & Logistics), and the Digital Twin simulation platform. These products are deployed on-premise or via secure cloud infrastructure and are designed for use in manufacturing, warehousing, and industrial environments.`,
   },
   {
     title: "3. Licence Grant",

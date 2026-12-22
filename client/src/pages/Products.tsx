@@ -6,11 +6,14 @@ import {
   ShieldCheck,
   MapPin,
   GitBranch,
-  ClipboardList,
   ArrowRight,
   CheckCircle,
   ChevronLeft,
   ChevronRight,
+  Gauge,
+  Package,
+  ScanLine,
+  Monitor,
 } from "lucide-react";
 
 /* ─── Product data ───────────────────────────────────────────────── */
@@ -99,35 +102,6 @@ const products = [
       "/assets/products/digital-twin/img_2.png",
       "/assets/products/digital-twin/img_3.png",
       "/assets/products/digital-twin/img_4.png",
-    ],
-  },
-  {
-    id: "ai-erp",
-    icon: ClipboardList,
-    name: "AI ERP / eBMR",
-    fullName: "Auto-capture. Always audit-ready.",
-    tagline: "Eliminate manual entry. Pull a full audit package in minutes.",
-    description:
-      "AI ERP and eBMR auto-captures batch records, production data, and dispatch information directly via cameras and sensors. No paper. No transcription errors. Audit-ready at any moment.",
-    detections: [
-      "Batch records captured via cameras + sensors — tamper-evident",
-      "Dispatch tracking: 99.9% accuracy, batch numbers + invoices auto-captured",
-      "Production planning from your order book, machines, and shifts",
-      "Compliance reporting: pull any audit period in minutes",
-      "Integrations: SAP · Oracle · Tally · Standalone",
-      "Mobile app for shop floor operators",
-    ],
-    setup: "Dispatch live in 1 day",
-    cost: "Zero recurring cost beyond AMC",
-    result: "99%+ dispatch accuracy — zero tally mismatches after go-live",
-    caseStudy:
-      "Packaging client had daily dispatch mismatches causing customer disputes. After eBMR: 99%+ accuracy on dispatch, zero mismatches in 4 months running.",
-    industry: "Packaging Industry",
-    images: [
-      "/assets/products/erp/img_2.png",
-      "/assets/products/erp/img_3.png",
-      "/assets/products/erp/img_4.png",
-      "/assets/products/erp/img_1.png",
     ],
   },
 ];
@@ -258,6 +232,73 @@ function ClipVideo({ id, title }: { id: string; title: string }) {
   );
 }
 
+/* ─── VIGIL for corrugated packaging (from the Corrugated Industries deck) ── */
+const corrugatedModules = [
+  {
+    icon: Gauge,
+    name: "VIGIL Productivity",
+    where: "Board line & print line",
+    points: [
+      "Counts every board and print, with over 99% accuracy",
+      "Logs uptime and every stoppage",
+      "Tracks OEE and output against plan",
+      "Detects operator presence at the machine",
+      "Tracks QC rejections and wastage per job",
+    ],
+    before: "Boards tallied by hand on sheets",
+    after: "Every board counted by the camera",
+  },
+  {
+    icon: Package,
+    name: "VIGIL Bundle Quality",
+    where: "Bundling, before dispatch",
+    points: [
+      "Counts the boxes in every bundle",
+      "Flags a short bundle instantly",
+      "Spots misaligned or uneven boxes",
+      "Hooter, light and optional machine stop",
+      "Shows run time, idle time and the running job",
+    ],
+    before: "Short bundles reach dispatch",
+    after: "Alert the moment a bundle count is off",
+  },
+  {
+    icon: ScanLine,
+    name: "VIGIL FPA",
+    where: "First Pass Approval · offline print QC station",
+    points: [
+      "Checks the first box, then every 50th or 100th",
+      "Checks font, colour, size and design at mm level",
+      "Compares the print with the artwork or a good sample",
+      "Marks each error and suggests a fix",
+      "Pass releases the run; image saved to the job card",
+    ],
+    before: "Print errors caught late, after the run",
+    after: "First box checked before the run continues",
+  },
+  {
+    icon: Monitor,
+    name: "VIGIL HMI OCR",
+    where: "Any machine with an HMI screen",
+    points: [
+      "A dedicated camera reads the machine's HMI screen",
+      "Reads speed, metres, counts and temperatures live",
+      "Logs every reading into your system",
+      "Alert when a value crosses its threshold",
+      "e.g. reel consumption on a BHS corrugator",
+    ],
+    before: "HMI readings noted down by hand",
+    after: "Values read off the screen automatically",
+  },
+];
+
+const corrugatedResults = [
+  { value: "100%", label: "of boards and bundles counted by camera" },
+  { value: "0", label: "manual tally sheets" },
+  { value: "24 × 7", label: "uptime, downtime and wastage record" },
+  { value: "Seconds", label: "per first-box print check" },
+];
+
 function VigilClips() {
   return (
     <motion.div
@@ -303,6 +344,78 @@ function VigilClips() {
 }
 
 /* ─── Image Gallery sub-component ───────────────────────────────── */
+function CorrugatedSection() {
+  return (
+    <motion.div
+      id="corrugated"
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.05 }}
+      transition={{ duration: 0.6, ease: EASE }}
+      className="scroll-mt-28"
+    >
+      <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
+        <div className="eyebrow max-w-full whitespace-normal sm:whitespace-nowrap">
+          V.I.G.I.L · Corrugated packaging
+        </div>
+        <h3 className="font-title text-[1.75rem] sm:text-4xl font-medium tracking-[-0.02em] leading-tight" style={{ color: INK }}>
+          Every board counted. Every print checked.
+        </h3>
+        <p className="mt-4 max-w-2xl mx-auto text-base sm:text-lg leading-relaxed" style={{ color: BODY }}>
+          AI vision that counts every board, checks every print and verifies every bundle, from board line to dispatch.
+          Every module reports into one live production dashboard and sends counts to your ERP.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6">
+        {corrugatedModules.map((m) => {
+          const Icon = m.icon;
+          return (
+            <div key={m.name} className={`${L1} ${L1_HOVER} p-6 sm:p-7 flex flex-col`}>
+              <div className="flex items-center gap-3.5 mb-5">
+                <div className="w-11 h-11 rounded-xl bg-[#eef3fb] flex items-center justify-center flex-shrink-0">
+                  <Icon className="w-5 h-5" style={{ color: NAVY }} aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-lg font-medium leading-snug tracking-[-0.01em]" style={{ color: INK, fontFamily: "var(--font-title)" }}>
+                    {m.name}
+                  </p>
+                  <p className="text-[11px] font-semibold tracking-[0.14em] uppercase" style={{ color: MUTED }}>
+                    {m.where}
+                  </p>
+                </div>
+              </div>
+              <ul className="space-y-2.5 mb-6 flex-1">
+                {m.points.map((pt) => (
+                  <li key={pt} className="flex items-start gap-2.5 text-[15px] leading-snug" style={{ color: BODY }}>
+                    <CheckCircle className="w-4 h-4 flex-shrink-0 mt-[3px]" style={{ color: NAVY }} aria-hidden="true" />
+                    <span>{pt}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className={`${L2} px-4 py-3.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm`}>
+                <span className="text-[10px] font-semibold tracking-[0.16em] uppercase pt-[3px]" style={{ color: MUTED }}>Before</span>
+                <span style={{ color: BODY }}>{m.before}</span>
+                <span className="text-[10px] font-semibold tracking-[0.16em] uppercase pt-[3px]" style={{ color: NAVY }}>With VIGIL</span>
+                <span className="font-medium" style={{ color: INK }}>{m.after}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className={`${L1} mt-5 lg:mt-6 grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-[rgba(22,55,145,0.08)] overflow-hidden`}>
+        {corrugatedResults.map((r) => (
+          <div key={r.label} className="px-5 py-6 text-center">
+            <p className="font-title text-2xl sm:text-3xl font-semibold tracking-[-0.02em]" style={{ color: NAVY }}>{r.value}</p>
+            <p className="mt-1.5 text-sm leading-snug" style={{ color: BODY }}>{r.label}</p>
+          </div>
+        ))}
+      </div>
+    </motion.div>
+  );
+}
+
 function ProductGallery({
   images,
   name,
@@ -542,7 +655,7 @@ export default function Products() {
                 transition={{ duration: 0.6, ease: EASE }}
               >
                 <div className="eyebrow max-w-full whitespace-normal sm:whitespace-nowrap">
-                  Four products. One platform.
+                  Three products. One platform.
                 </div>
                 <h1 className="section-title">
                   Every factory problem.
@@ -583,6 +696,7 @@ export default function Products() {
                 <Fragment key={product.id}>
                   <ProductBlock product={product} index={index} />
                   {product.id === "vigil" && <VigilClips />}
+                  {product.id === "vigil" && <CorrugatedSection />}
                 </Fragment>
               ))}
             </div>

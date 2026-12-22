@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { ChevronRight, CheckCircle2, Hexagon, Activity, Eye, Crosshair } from "lucide-react";
+import { ChevronRight, CheckCircle2, Activity, Eye, Crosshair } from "lucide-react";
 import { gsap } from "@/lib/gsap";
 import { useGSAP } from "@/hooks/useGSAP";
 
@@ -76,25 +76,6 @@ const STEPS: Step[] = [
       ],
       proof: "Automotive OEM: +4% daily throughput · zero new hardware",
       quickWin: "+4% output in 6 weeks",
-    },
-  },
-  {
-    step: "04",
-    problem: {
-      headline: "Manual compliance drains engineering hours",
-      pain: "Reliance on paper batch records. Audit preparation takes days of manual collation. Legacy AI fails at compliance.",
-    },
-    solution: {
-      name: "AI eBMR",
-      tagline: "Autonomous Enterprise Resource Planning",
-      icon: Hexagon,
-      wins: [
-        "Zero-paper auto-capture via existing cameras",
-        "Process deviations flagged and isolated in real-time",
-        "Comprehensive audit packages generated in minutes",
-      ],
-      proof: "Packaging plant: 99%+ dispatch accuracy · zero tally mismatches in 4 months",
-      quickWin: "Audit-ready instantly",
     },
   },
 ];

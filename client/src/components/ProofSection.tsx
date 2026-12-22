@@ -4,15 +4,6 @@ import { gsap } from "@/lib/gsap";
 // ─── Data ──────────────────────────────────────────────────────────────────────
 const results = [
   {
-    metric:      "99%+",
-    suffix:      "",
-    countTo:     99,
-    label:       "Dispatch Accuracy",
-    description: "Tally dispatch via CCTV. Zero tally mismatches after go-live.",
-    product:     "AI ERP / eBMR",
-    industry:    "Packaging",
-  },
-  {
     metric:      "– 50%",
     suffix:      "%",
     countTo:     50,
@@ -138,7 +129,7 @@ export default function ProofSection() {
           @media (prefers-reduced-motion: reduce) { .pv-card:hover { transform: none; } }
         `}</style>
 
-        <div ref={gridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div ref={gridRef} className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
           {results.map((r, i) => (
             <div key={i} ref={el => { wrapRefs.current[i] = el; }} className="h-full">
               <div

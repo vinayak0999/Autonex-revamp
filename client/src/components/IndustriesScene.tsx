@@ -13,9 +13,9 @@ const industries = [
     icon: Package,
     name: "Corrugated Packaging",
     features: [
-      "Machine tracking & quality control",
-      "Artwork quality checks at line speed",
-      "Dispatch quantity auto-tracking",
+      "Board & print line counts, uptime and OEE",
+      "Bundle Quality: every bundle counted before dispatch",
+      "FPA: first box checked against the artwork",
     ],
   },
   {
@@ -57,9 +57,9 @@ const industries = [
     icon: FileText,
     name: "Pharma / Life Sciences",
     features: [
-      "eBMR auto-capture via cameras",
-      "Compliance-ready in minutes",
-      "Batch record automation",
+      "PPE & SOP compliance monitoring",
+      "Pressure gauge & machine screen reading",
+      "Instant alerts with a full audit trail",
     ],
   },
   {

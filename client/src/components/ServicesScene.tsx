@@ -2,7 +2,7 @@ import { useRef, useState, useCallback, useEffect } from "react";
 import { gsap } from "@/lib/gsap";
 import { ScrollTrigger } from "@/lib/gsap";
 import { getLenis } from "@/lib/lenis";
-import { CheckCircle2, Zap, ShieldCheck, MapPin, GitBranch, ClipboardList } from "lucide-react";
+import { CheckCircle2, Zap, ShieldCheck, MapPin, GitBranch } from "lucide-react";
 
 // ─── Product data ─────────────────────────────────────────────────────────────
 const PRODUCTS = [
@@ -75,30 +75,6 @@ const PRODUCTS = [
       "Patent-published algorithm, deployed at leading automotive OEMs",
     ],
     result: "+4% daily throughput, guaranteed",
-  },
-  {
-    id:       "erp",
-    step:     "04",
-    icon:     ClipboardList,
-    name:     "AI ERP / eBMR",
-    fullName: "Auto-capture. Always audit-ready.",
-    color:    "#163791",
-    accuracy: "99.9% documentation accuracy",
-    headline: "",
-    tagline:  "Eliminate manual entry. Pull a full audit package in minutes, not days.",
-    subtext:  "",
-    video:    "/videos/ebmr.mp4",
-
-    quickWin: "Dispatch live in 1 day",
-    features: [
-      "Auto-capture via cameras & sensors. No paper.",
-      "Deviations flagged and logged in real time",
-      "Full audit package in minutes, not days",
-      "SAP · Oracle · Tally · Standalone integration",
-      "Mobile app for shop floor operators",
-      "99.9% dispatch accuracy. 1-day setup.",
-    ],
-    result: "99%+ accuracy. Zero tally mismatches.",
   },
 ];
 
@@ -465,7 +441,7 @@ export default function ServicesScene() {
           <span>Our Products</span>
         </div>
         <h2 className="section-title">
-          Four products.<br />
+          Three products.<br />
           <span>One platform.</span>
         </h2>
       </div>
