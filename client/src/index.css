@@ -648,9 +648,40 @@
   .hero-section {
     --hero-pad: clamp(1.5rem, 5svh, 3.5rem);
     position: relative;
-    background: #fff;
+    isolation: isolate;
+    overflow: hidden;
+    background:
+      radial-gradient(55% 65% at 88% 38%, rgba(98, 170, 222, 0.22) 0%, rgba(98, 170, 222, 0) 70%),
+      radial-gradient(45% 55% at 6% 96%, rgba(22, 55, 145, 0.10) 0%, rgba(22, 55, 145, 0) 70%),
+      linear-gradient(180deg, #ffffff 0%, #f3f6fc 30%, #f6f8fd 70%, #ffffff 100%);
     padding-top: 5.75rem;
     padding-bottom: 2.75rem;
+  }
+  /* faint blueprint grid — gives the hero its own stage, fades out at the edges */
+  .hero-section::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      linear-gradient(rgba(22, 55, 145, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(22, 55, 145, 0.06) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(70% 70% at 60% 40%, #000 0%, transparent 75%);
+    mask-image: radial-gradient(70% 70% at 60% 40%, #000 0%, transparent 75%);
+    pointer-events: none;
+  }
+  /* soft hand-off into the white stats strip */
+  .hero-section::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 96px;
+    z-index: -1;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, #ffffff 100%);
+    pointer-events: none;
   }
   .hero-grid {
     display: grid;
@@ -669,15 +700,17 @@
     display: block;
   }
 
+  /* dark control-room console — the one dark surface on the page */
   .hero-panel {
-    background: #fff;
-    border: 1px solid rgba(22, 55, 145, 0.10);
-    border-radius: 20px;
+    background: linear-gradient(160deg, #13255a 0%, #0b1534 55%, #081029 100%);
+    border: 1px solid rgba(98, 170, 222, 0.22);
+    border-radius: 22px;
     padding: 0.5rem;
     box-shadow:
-      0 1px 2px rgba(22, 55, 145, 0.06),
-      0 12px 32px -8px rgba(22, 55, 145, 0.14),
-      0 32px 64px -24px rgba(22, 55, 145, 0.16);
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 2px 4px rgba(8, 16, 41, 0.10),
+      0 24px 48px -16px rgba(22, 55, 145, 0.35),
+      0 48px 96px -32px rgba(22, 55, 145, 0.45);
   }
 
   .hero-wall {
@@ -691,7 +724,7 @@
     margin: 0;
     overflow: hidden;
     border-radius: 12px;
-    background: #0f1626;
+    background: #050b1e;
     isolation: isolate;
     counter-increment: hero-cam;
     grid-column: span 3;
@@ -756,12 +789,13 @@
     }
     .hero-grid {
       width: 100%;
-      grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+      grid-template-columns: minmax(0, 1.14fr) minmax(0, 0.86fr);
       gap: 3.5rem;
     }
     /* Two lines, always: size the title to the copy column. */
     .hero-title {
-      font-size: clamp(2.25rem, calc((min(100vw, 80rem) - 7.5rem) * 0.0405), 3.75rem);
+      font-size: clamp(2.5rem, calc((min(100vw, 80rem) - 7.5rem) * 0.0445), 4.25rem);
+      line-height: 1.02;
     }
     .hero-title > span { white-space: nowrap; }
 

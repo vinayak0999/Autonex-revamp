@@ -194,11 +194,11 @@ export default function HeroScene() {
           >
             <div className="flex items-center justify-between gap-3 px-1.5 pt-0.5 pb-2 sm:px-2 sm:pb-2.5">
               <div className="flex min-w-0 items-center gap-2.5">
-                <span className="font-title text-[13px] font-semibold tracking-[0.06em]" style={{ color: "#163791" }}>
+                <span className="font-title text-[13px] font-semibold tracking-[0.06em]" style={{ color: "#8cc3ec" }}>
                   V.I.G.I.L
                 </span>
-                <span className="h-3 w-px shrink-0" style={{ background: "rgba(22,55,145,0.16)" }} aria-hidden="true" />
-                <span className="truncate text-[12.5px] font-medium" style={{ color: "rgba(26,34,54,0.62)" }}>
+                <span className="h-3 w-px shrink-0" style={{ background: "rgba(255,255,255,0.18)" }} aria-hidden="true" />
+                <span className="truncate text-[12.5px] font-medium" style={{ color: "rgba(255,255,255,0.62)" }}>
                   On your existing CCTV
                 </span>
               </div>
@@ -208,8 +208,8 @@ export default function HeroScene() {
                   onClick={() => setPaused((p) => !p)}
                   aria-pressed={paused}
                   aria-label={paused ? "Play footage" : "Pause footage"}
-                  className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-semibold transition-colors hover:bg-[#e3ebf8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163791]"
-                  style={{ background: "#eef3fb", color: "#163791" }}
+                  className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-semibold transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#62AADE]"
+                  style={{ background: "rgba(255,255,255,0.08)", color: "#ffffff" }}
                 >
                   {paused ? <Play aria-hidden="true" className="h-3 w-3" /> : <Pause aria-hidden="true" className="h-3 w-3" />}
                   <span>{paused ? "Play" : "Pause"}</span>
