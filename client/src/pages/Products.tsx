@@ -10,10 +10,6 @@ import {
   CheckCircle,
   ChevronLeft,
   ChevronRight,
-  Gauge,
-  Package,
-  ScanLine,
-  Monitor,
 } from "lucide-react";
 
 /* ─── Product data ───────────────────────────────────────────────── */
@@ -185,7 +181,7 @@ const L2 = "bg-[#f5f7fb] border border-[rgba(22,55,145,0.08)] rounded-[14px]";
 const CHIP = "bg-[#eef3fb] border border-[rgba(22,55,145,0.12)] rounded-full";
 
 /* Plays only while on screen; never autoplays under reduced motion. */
-function ClipVideo({ id, title }: { id: string; title: string }) {
+function ClipVideo({ id, title, dir = "clips" }: { id: string; title: string; dir?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const reduce = useReducedMotion();
 
@@ -213,8 +209,8 @@ function ClipVideo({ id, title }: { id: string; title: string }) {
     <div className="relative aspect-video overflow-hidden bg-[#f5f7fb]">
     <video
       ref={ref}
-      src={`/assets/products/vigil/clips/${id}.mp4`}
-      poster={`/assets/products/vigil/clips/${id}.jpg`}
+      src={`/assets/products/vigil/${dir}/${id}.mp4`}
+      poster={`/assets/products/vigil/${dir}/${id}.jpg`}
       className="block w-full h-full object-cover"
       style={{
         objectPosition: clipFraming[id] ?? "50% 50%",
@@ -235,60 +231,34 @@ function ClipVideo({ id, title }: { id: string; title: string }) {
 /* ─── VIGIL for corrugated packaging (from the Corrugated Industries deck) ── */
 const corrugatedModules = [
   {
-    icon: Gauge,
-    name: "VIGIL Productivity",
-    where: "Board line & print line",
-    points: [
-      "Counts every board and print, with over 99% accuracy",
-      "Logs uptime and every stoppage",
-      "Tracks OEE and output against plan",
-      "Detects operator presence at the machine",
-      "Tracks QC rejections and wastage per job",
-    ],
-    before: "Boards tallied by hand on sheets",
-    after: "Every board counted by the camera",
+    id: "board",
+    name: "Board Line Count",
+    module: "VIGIL Productivity",
+    line: "Every board counted at the stacker. Uptime, stoppages and wastage logged live.",
   },
   {
-    icon: Package,
-    name: "VIGIL Bundle Quality",
-    where: "Bundling, before dispatch",
-    points: [
-      "Counts the boxes in every bundle",
-      "Flags a short bundle instantly",
-      "Spots misaligned or uneven boxes",
-      "Hooter, light and optional machine stop",
-      "Shows run time, idle time and the running job",
-    ],
-    before: "Short bundles reach dispatch",
-    after: "Alert the moment a bundle count is off",
+    id: "print",
+    name: "Print Line Count & OEE",
+    module: "VIGIL Productivity",
+    line: "Every print counted, missing prints flagged, OEE tracked against the plan.",
   },
   {
-    icon: ScanLine,
-    name: "VIGIL FPA",
-    where: "First Pass Approval · offline print QC station",
-    points: [
-      "Checks the first box, then every 50th or 100th",
-      "Checks font, colour, size and design at mm level",
-      "Compares the print with the artwork or a good sample",
-      "Marks each error and suggests a fix",
-      "Pass releases the run; image saved to the job card",
-    ],
-    before: "Print errors caught late, after the run",
-    after: "First box checked before the run continues",
+    id: "bundle",
+    name: "Bundle Quality",
+    module: "Before dispatch",
+    line: "Boxes in every bundle counted. A short or misaligned bundle sets off the hooter and light.",
   },
   {
-    icon: Monitor,
-    name: "VIGIL HMI OCR",
-    where: "Any machine with an HMI screen",
-    points: [
-      "A dedicated camera reads the machine's HMI screen",
-      "Reads speed, metres, counts and temperatures live",
-      "Logs every reading into your system",
-      "Alert when a value crosses its threshold",
-      "e.g. reel consumption on a BHS corrugator",
-    ],
-    before: "HMI readings noted down by hand",
-    after: "Values read off the screen automatically",
+    id: "fpa",
+    name: "First Pass Approval (FPA)",
+    module: "Print QC station",
+    line: "The first box is checked against the artwork at mm level. A pass releases the run.",
+  },
+  {
+    id: "hmi",
+    name: "HMI OCR",
+    module: "Any machine screen",
+    line: "Machine screen values read and logged automatically, e.g. reel use on a corrugator.",
   },
 ];
 
@@ -362,46 +332,32 @@ function CorrugatedSection() {
           Every board counted. Every print checked.
         </h3>
         <p className="mt-4 max-w-2xl mx-auto text-base sm:text-lg leading-relaxed" style={{ color: BODY }}>
-          AI vision that counts every board, checks every print and verifies every bundle, from board line to dispatch.
-          Every module reports into one live production dashboard and sends counts to your ERP.
+          From board line to dispatch, live on one dashboard and synced to your ERP.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6">
-        {corrugatedModules.map((m) => {
-          const Icon = m.icon;
-          return (
-            <div key={m.name} className={`${L1} ${L1_HOVER} p-6 sm:p-7 flex flex-col`}>
-              <div className="flex items-center gap-3.5 mb-5">
-                <div className="w-11 h-11 rounded-xl bg-[#eef3fb] flex items-center justify-center flex-shrink-0">
-                  <Icon className="w-5 h-5" style={{ color: NAVY }} aria-hidden="true" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-lg font-medium leading-snug tracking-[-0.01em]" style={{ color: INK, fontFamily: "var(--font-title)" }}>
-                    {m.name}
-                  </p>
-                  <p className="text-[11px] font-semibold tracking-[0.14em] uppercase" style={{ color: MUTED }}>
-                    {m.where}
-                  </p>
-                </div>
-              </div>
-              <ul className="space-y-2.5 mb-6 flex-1">
-                {m.points.map((pt) => (
-                  <li key={pt} className="flex items-start gap-2.5 text-[15px] leading-snug" style={{ color: BODY }}>
-                    <CheckCircle className="w-4 h-4 flex-shrink-0 mt-[3px]" style={{ color: NAVY }} aria-hidden="true" />
-                    <span>{pt}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className={`${L2} px-4 py-3.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm`}>
-                <span className="text-[10px] font-semibold tracking-[0.16em] uppercase pt-[3px]" style={{ color: MUTED }}>Before</span>
-                <span style={{ color: BODY }}>{m.before}</span>
-                <span className="text-[10px] font-semibold tracking-[0.16em] uppercase pt-[3px]" style={{ color: NAVY }}>With VIGIL</span>
-                <span className="font-medium" style={{ color: INK }}>{m.after}</span>
-              </div>
+      {/* 5 clips: 3 + 2 centred on desktop */}
+      <div className="flex flex-wrap justify-center gap-5 lg:gap-6">
+        {corrugatedModules.map((m) => (
+          <div
+            key={m.id}
+            className={`${L1} ${L1_HOVER} overflow-hidden flex flex-col w-full sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-3rem)/3)]`}
+          >
+            <ClipVideo id={m.id} title={m.name} dir="corrugated" />
+            <div className="p-5 flex-1 border-t border-[#e6ebf5]">
+              <p className="text-[11px] font-semibold tracking-[0.14em] uppercase mb-1.5" style={{ color: NAVY }}>
+                {m.module}
+              </p>
+              <p
+                className="text-[17px] font-medium leading-snug tracking-[-0.01em] mb-1.5"
+                style={{ color: INK, fontFamily: "var(--font-title)" }}
+              >
+                {m.name}
+              </p>
+              <p className="text-sm leading-relaxed" style={{ color: BODY }}>{m.line}</p>
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
 
       <div className={`${L1} mt-5 lg:mt-6 grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-[rgba(22,55,145,0.08)] overflow-hidden`}>
