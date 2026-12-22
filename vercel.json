@@ -11,6 +11,11 @@
   ],
   "routes": [
     {
+      "src": "/assets/hero/(.*)",
+      "headers": { "cache-control": "public, max-age=604800, stale-while-revalidate=86400" },
+      "dest": "/assets/hero/$1"
+    },
+    {
       "src": "/assets/(.*)",
       "dest": "/assets/$1"
     },

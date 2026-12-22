@@ -1,174 +1,287 @@
-// Home hero — approved copy on the left, a V.I.G.I.L "camera wall" of our
-// own site footage on the right (below the copy on mobile).
-// Layout + tile placement live in index.css (.hero-*).
+// Hero option 1 — "Cinematic": our own site footage fills the first screen,
+// crossfading clip to clip, with the approved copy in white on a navy grade.
+// Playback rules: at most 2 <video> in the DOM (current + the one fading out),
+// only the current one plays; everything pauses off-screen / tab hidden /
+// on the visitor's pause. Reduced motion: a single still poster, no rotation.
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Pause, Play, Users } from "lucide-react";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
-
-type Tone = "alert" | "check";
+const SHOT_MS = 6500;
+const FADE_MS = 700;
 
 type Clip = {
   key: string;
-  place: string;
   label: string;
-  tone: Tone;
-  /** object-position for the footage */
-  position?: string;
-  /** extra crop (scale) + its origin, to frame the useful part */
+  place: string;
+  /** object-position on wide screens / on phones (portrait crop) */
+  pos: string;
+  posMobile: string;
+  /** light colour grade only (no sharpening) */
+  filter: string;
+  /** extra crop to push burned-in captions / timestamps out of frame */
   zoom?: number;
   origin?: string;
-  /** subtle desaturation for very saturated footage */
-  filter?: string;
-  /** shown on phones (others are desktop-only) */
-  mobile: boolean;
 };
 
-// DOM order = visual reading order (top-left to bottom-right), so the
-// CSS counter numbers the CAMs correctly at every breakpoint.
 const CLIPS: Clip[] = [
-  { key: "site", place: "Construction site", label: "PPE check", tone: "check", position: "56% 55%", mobile: true },
-  { key: "night", place: "Night shift", label: "Helmet check", tone: "check", position: "0% 100%", zoom: 1.28, origin: "4% 100%", mobile: false },
-  { key: "helmet", place: "Shop floor", label: "No-helmet alert", tone: "alert", position: "60% 45%", mobile: true },
-  { key: "fire", place: "Plant floor", label: "Fire detection", tone: "alert", position: "62% 55%", mobile: true },
-  { key: "board", place: "Board line", label: "Board count", tone: "check", position: "50% 60%", filter: "saturate(0.72) brightness(0.96)", mobile: true },
-  { key: "bundle", place: "Packing line", label: "Bundle check", tone: "check", position: "58% 50%", mobile: false },
+  { key: "hq-warehouse", label: "Idle tracking", place: "Warehouse", pos: "68% 50%", posMobile: "66% 50%", filter: "contrast(1.07) saturate(0.92)" },
+  { key: "hq-fire", label: "Fire detection", place: "Plant floor", pos: "50% 55%", posMobile: "42% 50%", filter: "contrast(1.07) saturate(0.92)" },
+  { key: "hq-paving", label: "Helmet check", place: "Construction site", pos: "62% 50%", posMobile: "56% 50%", filter: "contrast(1.07) saturate(0.92)" },
+  { key: "hq-board", label: "Board count", place: "Board line", pos: "55% 55%", posMobile: "50% 50%", filter: "saturate(0.72) brightness(0.96)" },
 ];
 
-const DOT: Record<Tone, string> = { alert: "#e5484d", check: "#2F5FB3" };
-
-/* ── Playback manager ─────────────────────────────────────────────────────
-   One IntersectionObserver for every tile. The big site feed (index 0) is
-   pinned; the rest share the remaining decode slots and rotate every few
-   seconds so no feed stays frozen for long. Budget: 4 decoding on desktop,
-   2 on phones. Everything pauses when the wall is off-screen, the tab is
-   hidden, or the visitor presses pause. Reduced motion: no <video> at all. */
-const ROTATE_MS = 5200;
-
-function useCameraWall(reduced: boolean, paused: boolean) {
-  const videos = useRef<(HTMLVideoElement | null)[]>([]);
-  const [focus, setFocus] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (reduced) return;
-    const visible = new Set<number>();
-    const desktop = window.matchMedia("(min-width: 1024px)");
-    let tick = 0;
-
-    const sync = (advance = false) => {
-      const max = desktop.matches ? 4 : 2;
-      const on = Array.from(visible).sort((a, b) => a - b);
-      const pinned = on.includes(0) ? [0] : [];
-      const rest = on.filter((i) => i !== 0);
-      const slots = max - pinned.length;
-      let allowed = pinned;
-      if (rest.length) {
-        const start = tick % rest.length;
-        const rotated = [...rest.slice(start), ...rest.slice(0, start)];
-        allowed = [...pinned, ...rotated.slice(0, slots)];
-      }
-      const active = !paused && !document.hidden;
-      videos.current.forEach((v, i) => {
-        if (!v) return;
-        if (active && allowed.includes(i)) {
-          if (v.paused) v.play()?.catch(() => {});
-        } else if (!v.paused) {
-          v.pause();
-        }
-      });
-      // The feed that just came on gets the focus ring.
-      if (!active || !allowed.length) setFocus(null);
-      else if (advance && rest.length > slots) setFocus(allowed[allowed.length - 1]);
-      else if (advance) setFocus(allowed[(tick % allowed.length)]);
-    };
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          const i = Number((e.target as HTMLElement).dataset.idx);
-          if (e.isIntersecting) visible.add(i);
-          else visible.delete(i);
-        });
-        sync();
-      },
-      { threshold: 0.2 },
-    );
-    videos.current.forEach((v) => v && io.observe(v));
-
-    const timer = window.setInterval(() => {
-      if (paused || document.hidden || !visible.size) return;
-      tick += 1;
-      sync(true);
-    }, ROTATE_MS);
-
-    const onVis = () => sync();
-    const onMq = () => sync();
-    document.addEventListener("visibilitychange", onVis);
-    desktop.addEventListener?.("change", onMq);
-    return () => {
-      io.disconnect();
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVis);
-      desktop.removeEventListener?.("change", onMq);
-    };
-  }, [reduced, paused]);
-
-  return { videos, focus };
-}
+const N = CLIPS.length;
 
 export default function HeroScene() {
   const reduced = !!useReducedMotion();
-  const [paused, setPaused] = useState(false);
-  const { videos, focus } = useCameraWall(reduced, paused);
-  const [playing, setPlaying] = useState<Record<string, boolean>>({});
+  const sectionRef = useRef<HTMLElement>(null);
+  const videos = useRef<Record<string, HTMLVideoElement | null>>({});
+
+  const [cur, setCur] = useState(0);
+  const [prev, setPrev] = useState<number | null>(null);
+  const [inView, setInView] = useState(true);
+  const [tabVisible, setTabVisible] = useState(true);
+  const [userPaused, setUserPaused] = useState(false);
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches,
+  );
+  // Data saver / very slow connection: show still frames only, no video downloads
+  const [lite] = useState(() => {
+    if (typeof navigator === "undefined") return false;
+    const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    return !!c && (c.saveData === true || /(^|-)2g$/.test(c.effectiveType ?? ""));
+  });
+
+  const running = !reduced && !lite && inView && tabVisible && !userPaused;
+
+  // Off-screen + tab visibility + breakpoint.
+  useEffect(() => {
+    const el = sectionRef.current;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.05 });
+    if (el) io.observe(el);
+    const onVis = () => setTabVisible(!document.hidden);
+    document.addEventListener("visibilitychange", onVis);
+    const mq = window.matchMedia("(max-width: 767px)");
+    const onMq = () => setIsMobile(mq.matches);
+    onMq();
+    mq.addEventListener?.("change", onMq);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVis);
+      mq.removeEventListener?.("change", onMq);
+    };
+  }, []);
+
+  // Play only the current clip; let the outgoing one finish its fade, then drop it.
+  useEffect(() => {
+    if (reduced) return;
+    const v = videos.current[CLIPS[cur].key];
+    if (v) {
+      if (running) v.play()?.catch(() => {});
+      else v.pause();
+    }
+    if (prev === null) return;
+    const t = window.setTimeout(() => setPrev(null), FADE_MS + 100);
+    return () => window.clearTimeout(t);
+  }, [cur, prev, running, reduced]);
+
+  const goTo = (i: number) => {
+    if (i === cur) return;
+    setPrev(cur);
+    setCur(i);
+  };
+  const advance = () => goTo((cur + 1) % N);
 
   const rise = (delay: number) =>
     reduced
       ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.3 } }
       : {
-          initial: { opacity: 0, y: 24 },
+          initial: { opacity: 0, y: 22 },
           animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.6, ease: EASE, delay },
+          transition: { duration: 0.7, ease: EASE, delay },
         };
 
+  const shot = CLIPS[cur];
+
   return (
-    <section id="home" className="hero-section">
-      <div className="container-wide w-full">
-        <div className="hero-grid">
-          {/* ── Copy ─────────────────────────────────────────────── */}
-          <div className="max-w-[40rem]">
-            <motion.div {...rise(0)} className="eyebrow mb-5 sm:mb-7 tracking-[0.12em] sm:tracking-[0.16em]">
-              <span>Bringing AI to Indian factories</span>
+    <section
+      ref={sectionRef}
+      id="home"
+      aria-label="Autonex AI"
+      className="relative w-full bg-white px-3 pb-3 pt-[76px] sm:px-5 sm:pb-5 md:pt-[92px] lg:px-8"
+    >
+      {/* Inset rounded video card (Encord-style): white margins, soft-focus footage, centred copy */}
+      <div
+        className="relative isolate mx-auto w-full max-w-[1680px] overflow-hidden rounded-[20px] bg-[#05070c] text-white sm:rounded-[28px]"
+        style={{ height: "calc(100svh - 92px - 20px)", minHeight: 560, maxHeight: 960 }}
+      >
+      {/* ── Footage ─────────────────────────────────────────────── */}
+      <div
+        className="absolute inset-0 -z-10"
+        aria-hidden="true"
+        style={{ filter: "blur(2.5px) saturate(1.05)", transform: "scale(1.05)" }}
+      >
+        {CLIPS.map((c, i) => {
+          const isCur = i === cur;
+          const isPrev = i === prev;
+          // keep the next clip mounted (hidden) so it is buffered before its turn — no black gap
+          const isNext = i === (cur + 1) % N;
+          if (!isCur && !isPrev && !isNext) return null;
+          const media: React.CSSProperties = {
+            objectPosition: isMobile ? c.posMobile : c.pos,
+            filter: c.filter,
+            transform: c.zoom ? `scale(${c.zoom})` : undefined,
+            transformOrigin: c.origin,
+          };
+          return (
+            <div
+              key={c.key}
+              className="absolute inset-0"
+              style={{
+                // true crossfade: outgoing stays fully visible underneath while the new clip blends in on top
+                opacity: isCur || isPrev ? 1 : 0,
+                zIndex: isCur ? 2 : isPrev ? 1 : 0,
+                transition: isCur && !reduced ? `opacity ${FADE_MS}ms cubic-bezier(0.4,0,0.2,1)` : "none",
+              }}
+            >
+              <div
+                className="absolute inset-0"
+                style={{
+                  transform: isCur && running ? "scale(1)" : "scale(1.03)",
+                  transition: reduced ? undefined : `transform ${SHOT_MS + FADE_MS}ms linear`,
+                }}
+              >
+                <img
+                  src={`/assets/hero/${c.key}${isMobile ? "-m" : ""}.jpg`}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover"
+                  style={media}
+                  decoding="async"
+                  {...(i === 0 ? { fetchpriority: "high" } : {})}
+                />
+                {!reduced && !lite && (
+                  <video
+                    ref={(el) => (videos.current[c.key] = el)}
+                    className="absolute inset-0 h-full w-full object-cover"
+                    style={media}
+                    src={`/assets/hero/${c.key}${isMobile ? "-m" : ""}.mp4`}
+                    poster={`/assets/hero/${c.key}${isMobile ? "-m" : ""}.jpg`}
+                    muted
+                    loop
+                    playsInline
+                    autoPlay={isCur && running}
+                    disablePictureInPicture
+                    preload={isCur || isNext ? "auto" : "none"}
+                  />
+                )}
+              </div>
+            </div>
+          );
+        })}
+
+        {/* Soft spotlight behind the copy so the text stands out */}
+        <div
+          className="absolute inset-0 z-[11]"
+          style={{ background: "radial-gradient(52% 42% at 50% 47%, rgba(5,7,12,0.58) 0%, rgba(5,7,12,0.28) 55%, rgba(5,7,12,0) 80%)" }}
+        />
+        {/* Navy grade */}
+        <div
+          className="absolute inset-0 z-10 hidden md:block"
+          style={{
+            background:
+              "radial-gradient(120% 95% at 50% 48%, rgba(6,9,15,0.46) 0%, rgba(6,9,15,0.60) 60%, rgba(6,9,15,0.78) 100%)",
+          }}
+        />
+        <div
+          className="absolute inset-0 z-10 md:hidden"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(6,9,15,0.62) 0%, rgba(6,9,15,0.56) 45%, rgba(6,9,15,0.74) 100%)",
+          }}
+        />
+        {/* top shade under the header + bottom grounding */}
+        <div
+          className="absolute inset-x-0 bottom-0 z-10 h-[38%]"
+          style={{ background: "linear-gradient(0deg, rgba(6,9,15,0.70), rgba(6,9,15,0))" }}
+        />
+      </div>
+
+      {/* ── Copy ─────────────────────────────────────────────────── */}
+      <div className="relative z-[2] flex h-full flex-col px-5 pb-20 sm:px-10 sm:pb-24">
+        <div className="flex flex-1 flex-col items-center justify-center text-center">
+          <div className="mx-auto flex max-w-[60rem] flex-col items-center">
+            <motion.div
+              {...rise(0)}
+              className="mb-5 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] sm:mb-7 sm:px-4 sm:text-xs sm:tracking-[0.16em]"
+              style={{
+                background: "rgba(255,255,255,0.10)",
+                border: "1px solid rgba(255,255,255,0.22)",
+                color: "rgba(255,255,255,0.92)",
+                backdropFilter: "blur(8px)",
+                WebkitBackdropFilter: "blur(8px)",
+              }}
+            >
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: "#8cc3ec" }} aria-hidden="true" />
+              Bringing AI to Indian factories
             </motion.div>
 
-            <h1 aria-label="AI PRODUCTS FOR INDIAN FACTORIES" className="hero-title mb-4 sm:mb-6">
-              <motion.span aria-hidden="true" {...rise(0.08)}>
+            <h1
+              aria-label="AI PRODUCTS FOR INDIAN FACTORIES"
+              className="font-title mb-5 font-medium sm:mb-7"
+              style={{
+                fontSize: "clamp(2.375rem, 0.9rem + 5vw, 5.5rem)",
+                lineHeight: 1.02,
+                letterSpacing: "-0.035em",
+                textShadow: "0 2px 6px rgba(4,8,24,0.35), 0 8px 40px rgba(4,8,24,0.55)",
+              }}
+            >
+              <motion.span aria-hidden="true" {...rise(0.08)} className="mx-auto block text-white md:w-max md:whitespace-nowrap">
                 AI PRODUCTS
               </motion.span>
-              <motion.span aria-hidden="true" {...rise(0.16)} className="text-gradient-brand pb-[0.06em]">
+              <motion.span
+                aria-hidden="true"
+                {...rise(0.16)}
+                className="mx-auto block pb-[0.06em] md:w-max md:whitespace-nowrap"
+                style={{
+                  backgroundImage: "linear-gradient(90deg, #ffffff 0%, #cfe6f8 55%, #9fcdf0 100%)",
+                  WebkitBackgroundClip: "text",
+                  backgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                  color: "#8cc3ec",
+                  textShadow: "none",
+                  filter: "drop-shadow(0 2px 4px rgba(4,8,24,0.35)) drop-shadow(0 8px 28px rgba(4,8,24,0.5))",
+                }}
+              >
                 FOR INDIAN FACTORIES
               </motion.span>
             </h1>
 
             <motion.p
               {...rise(0.24)}
-              className="text-base sm:text-lg leading-[1.65] mb-6 sm:mb-9 max-w-[29.5rem] [text-wrap:pretty]"
-              style={{ color: "rgba(26,34,54,0.72)" }}
+              className="mx-auto mb-8 max-w-[40rem] text-base leading-[1.6] [text-wrap:balance] sm:mb-10 sm:text-xl"
+              style={{ color: "rgba(255,255,255,0.94)", textShadow: "0 1px 18px rgba(4,8,24,0.6)" }}
             >
               Deep-tech products that turn your existing CCTV into a real-time intelligence layer for safety,
               productivity and dispatch. No new floor hardware.
             </motion.p>
 
-            <motion.div {...rise(0.32)} className="flex flex-col sm:flex-row gap-3 sm:gap-4 items-stretch sm:items-center">
-              <a id="hero-cta-primary" href="/contact" className="btn-primary group w-full sm:w-auto sm:min-w-[12rem]">
+            <motion.div {...rise(0.32)} className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center sm:justify-center sm:gap-4">
+              <a
+                id="hero-cta-primary"
+                href="/contact"
+                className="group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white px-7 text-[15px] font-semibold text-[#163791] shadow-[0_8px_28px_rgba(6,9,15,0.35)] transition-[transform,background-color] duration-200 hover:-translate-y-px hover:bg-[#eef4fc] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:min-w-[12rem]"
+              >
                 Talk to Us
-                <ArrowRight
-                  aria-hidden="true"
-                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
-                />
+                <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
               </a>
-              <a id="hero-cta-secondary" href="/contact" className="btn-secondary w-full sm:w-auto sm:min-w-[12rem]">
+              <a
+                id="hero-cta-secondary"
+                href="/contact"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-white/55 px-7 text-[15px] font-semibold text-white transition-colors duration-200 hover:border-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:min-w-[12rem]"
+                style={{ backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }}
+              >
                 <Users aria-hidden="true" className="h-4 w-4" />
                 Join as a Partner
               </a>
@@ -176,122 +289,108 @@ export default function HeroScene() {
 
             <motion.div
               {...rise(0.4)}
-              className="mt-6 sm:mt-9 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm font-medium tracking-wide"
-              style={{ color: "rgba(26,34,54,0.56)" }}
+              className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs font-medium tracking-wide sm:mt-8 sm:text-sm"
+              style={{ color: "rgba(255,255,255,0.66)" }}
             >
               <span>IIT Bombay Founders</span>
-              <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[rgba(22,55,145,0.30)]" />
+              <span aria-hidden="true" className="h-1 w-1 rounded-full bg-white/40" />
               <span>Patent-Published Technology</span>
             </motion.div>
           </div>
-
-          {/* ── V.I.G.I.L camera wall ────────────────────────────── */}
-          <motion.div
-            {...rise(0.12)}
-            role="group"
-            aria-label="V.I.G.I.L running on existing factory cameras"
-            className="hero-panel w-full"
-          >
-            <div className="flex items-center justify-between gap-3 px-1.5 pt-0.5 pb-2 sm:px-2 sm:pb-2.5">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span className="font-title text-[13px] font-semibold tracking-[0.06em]" style={{ color: "#8cc3ec" }}>
-                  V.I.G.I.L
-                </span>
-                <span className="h-3 w-px shrink-0" style={{ background: "rgba(255,255,255,0.18)" }} aria-hidden="true" />
-                <span className="truncate text-[12.5px] font-medium" style={{ color: "rgba(255,255,255,0.62)" }}>
-                  On your existing CCTV
-                </span>
-              </div>
+        </div>
+        {/* ── Shot caption + progress ─────────────────────────────── */}
+        <motion.div {...rise(0.5)} className="absolute bottom-4 left-4 right-4 z-[3] sm:bottom-6 sm:left-6 sm:right-auto">
+          <div className="flex items-center">
+            <div
+              className="inline-flex max-w-full items-center gap-3 rounded-full py-1.5 pl-1.5 pr-4"
+              style={{
+                background: "rgba(6,9,15,0.55)",
+                border: "1px solid rgba(255,255,255,0.14)",
+                backdropFilter: "blur(10px)",
+                WebkitBackdropFilter: "blur(10px)",
+              }}
+            >
               {!reduced && (
                 <button
                   type="button"
-                  onClick={() => setPaused((p) => !p)}
-                  aria-pressed={paused}
-                  aria-label={paused ? "Play footage" : "Pause footage"}
-                  className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-semibold transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#62AADE]"
-                  style={{ background: "rgba(255,255,255,0.08)", color: "#ffffff" }}
+                  onClick={() => setUserPaused((p) => !p)}
+                  aria-pressed={userPaused}
+                  aria-label={userPaused ? "Play footage" : "Pause footage"}
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
-                  {paused ? <Play aria-hidden="true" className="h-3 w-3" /> : <Pause aria-hidden="true" className="h-3 w-3" />}
-                  <span>{paused ? "Play" : "Pause"}</span>
+                  {userPaused ? <Play aria-hidden="true" className="h-3 w-3" /> : <Pause aria-hidden="true" className="h-3 w-3" />}
                 </button>
               )}
+              <span aria-live="polite" className="min-w-0 truncate text-[12.5px] font-medium sm:text-[13px]">
+                <span className="text-white">{shot.label}</span>
+                <span className="mx-1.5 text-white/40">·</span>
+                <span className="text-white/65">{shot.place}</span>
+              </span>
+              {!reduced && (
+                <span className="ml-1 hidden shrink-0 items-center gap-1.5 sm:flex" role="group" aria-label="Choose shot">
+                  {CLIPS.map((c, i) => (
+                    <button
+                      key={c.key}
+                      type="button"
+                      onClick={() => goTo(i)}
+                      aria-label={`${c.label} · ${c.place}`}
+                      aria-current={i === cur ? "true" : undefined}
+                      className="group relative flex h-5 w-7 items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                    >
+                      <span className="relative block h-[2px] w-full overflow-hidden rounded-full bg-white/25 group-hover:bg-white/40">
+                        <span
+                          key={i === cur ? `on-${cur}` : `off-${i}`}
+                          className="absolute inset-y-0 left-0 rounded-full bg-white"
+                          style={
+                            i === cur
+                              ? {
+                                  width: "100%",
+                                  transformOrigin: "left",
+                                  animation: `cine-bar ${SHOT_MS}ms linear forwards`,
+                                  animationPlayState: running ? "running" : "paused",
+                                }
+                              : { width: i < cur ? "100%" : "0%", opacity: i < cur ? 0.55 : 1 }
+                          }
+                          onAnimationEnd={i === cur ? advance : undefined}
+                        />
+                      </span>
+                    </button>
+                  ))}
+                </span>
+              )}
             </div>
-
-            <div className="hero-wall">
-              {CLIPS.map((c, i) => {
-                const media = {
-                  objectPosition: c.position,
-                  transform: c.zoom ? `scale(${c.zoom})` : undefined,
-                  transformOrigin: c.origin,
-                  filter: c.filter,
-                };
-                return (
-                  <motion.figure
-                    key={c.key}
-                    data-tile={c.key}
-                    data-focus={focus === i ? "true" : undefined}
-                    className="hero-tile"
-                    initial={reduced ? { opacity: 0 } : { opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, ease: EASE, delay: reduced ? 0 : 0.24 + i * 0.06 }}
-                  >
-                    <img
-                      src={`/assets/hero/${c.key}.jpg`}
-                      alt=""
-                      aria-hidden="true"
-                      className="hero-media"
-                      style={{ ...media, opacity: playing[c.key] && !reduced ? 0 : 1, transition: "opacity 400ms ease" }}
-                      loading={i === 0 ? "eager" : "lazy"}
-                      decoding="async"
-                      {...(i === 0 ? { fetchpriority: "high" } : {})}
-                    />
-                    {!reduced && (
-                      <video
-                        ref={(el) => (videos.current[i] = el)}
-                        data-idx={i}
-                        className="hero-media"
-                        style={{ ...media, zIndex: -1 }}
-                        src={`/assets/hero/${c.key}.mp4`}
-                        poster={`/assets/hero/${c.key}.jpg`}
-                        muted
-                        loop
-                        playsInline
-                        disablePictureInPicture
-                        preload={i === 0 ? "auto" : "none"}
-                        aria-hidden="true"
-                        tabIndex={-1}
-                        onPlaying={() => setPlaying((s) => (s[c.key] ? s : { ...s, [c.key]: true }))}
-                      />
-                    )}
-                    {/* soft scrim so the chips stay legible on bright footage */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0"
-                      style={{
-                        background:
-                          "linear-gradient(180deg, rgba(10,16,32,0.34) 0%, rgba(10,16,32,0) 30%, rgba(10,16,32,0) 64%, rgba(10,16,32,0.40) 100%)",
-                      }}
-                    />
+          </div>
+          {/* phones: thin segmented bars under the chip */}
+          {!reduced && (
+            <div className="mt-2.5 sm:hidden" aria-hidden="true">
+              <div className="flex max-w-[15rem] gap-1.5 pl-1">
+                {CLIPS.map((c, i) => (
+                  <span key={c.key} className="relative block h-[2px] flex-1 overflow-hidden rounded-full bg-white/25">
                     <span
-                      className="pointer-events-none absolute left-2 top-2 inline-flex max-w-[calc(100%-1rem)] items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-[3px] text-[10.5px] font-medium text-white sm:left-2.5 sm:top-2.5"
-                      style={{ background: "rgba(10,16,32,0.58)", backdropFilter: "blur(6px)" }}
-                    >
-                      <span className="hero-cam" aria-hidden="true" />
-                      <span className="truncate">{c.place}</span>
-                    </span>
-                    <figcaption
-                      className="hero-label pointer-events-none absolute bottom-2 left-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold leading-none sm:bottom-2.5 sm:left-2.5 sm:text-[12px]"
-                      style={{ color: "#1a2236", boxShadow: "0 2px 8px rgba(10,16,32,0.18)" }}
-                    >
-                      <i className="h-1.5 w-1.5 rounded-full not-italic" style={{ background: DOT[c.tone] }} aria-hidden="true" />
-                      {c.label}
-                    </figcaption>
-                  </motion.figure>
-                );
-              })}
+                      key={i === cur ? `m-on-${cur}` : `m-off-${i}`}
+                      className="absolute inset-y-0 left-0 w-full rounded-full bg-white"
+                      style={
+                        i === cur
+                          ? {
+                              transformOrigin: "left",
+                              animation: `cine-bar ${SHOT_MS}ms linear forwards`,
+                              animationPlayState: running ? "running" : "paused",
+                            }
+                          : { transform: i < cur ? "scaleX(1)" : "scaleX(0)", opacity: i < cur ? 0.55 : 1 }
+                      }
+                      onAnimationEnd={i === cur ? advance : undefined}
+                    />
+                  </span>
+                ))}
+              </div>
             </div>
-          </motion.div>
-        </div>
+          )}
+        </motion.div>
+      </div>
+
+      <style>{`
+        @keyframes cine-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+      `}</style>
       </div>
     </section>
   );
