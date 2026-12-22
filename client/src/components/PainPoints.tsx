@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { ChevronRight, CheckCircle2, Activity, Eye, Crosshair } from "lucide-react";
+import { ChevronRight, CheckCircle2, Activity, Eye } from "lucide-react";
 import { gsap } from "@/lib/gsap";
 import { useGSAP } from "@/hooks/useGSAP";
 
@@ -42,25 +42,6 @@ const STEPS: Step[] = [
   },
   {
     step: "02",
-    problem: {
-      headline: "Critical shift time lost to search",
-      pain: "Forklifts navigate on human memory. Inventory audits consume days. ERP data drifts rapidly from physical reality.",
-    },
-    solution: {
-      name: "WIL",
-      tagline: "Warehouse Intelligence & Logistics",
-      icon: Crosshair,
-      wins: [
-        "5cm precision tracking. Find anything in one click",
-        "Turn-by-turn directions on a screen in the forklift",
-        "Stock records update in your ERP automatically",
-      ],
-      proof: "Packaging warehouse: up to 70% faster retrieval · forklift idle time down 40%",
-      quickWin: "First use case live in 3 weeks",
-    },
-  },
-  {
-    step: "03",
     problem: {
       headline: "Invisible bottlenecks capping throughput",
       pain: "Production planning relies on intuition rather than data. Throughput losses occur without identifiable root causes.",

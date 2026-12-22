@@ -4,7 +4,6 @@ import Footer from "@/components/Footer";
 import { motion, AnimatePresence, MotionConfig, useReducedMotion } from "framer-motion";
 import {
   ShieldCheck,
-  MapPin,
   GitBranch,
   ArrowRight,
   CheckCircle,
@@ -43,35 +42,6 @@ const products = [
     ],
   },
   {
-    id: "wil",
-    icon: MapPin,
-    name: "WIL",
-    fullName: "Warehouse Intelligence & Logistics",
-    tagline: "Navigation Maps for your warehouse. Find any item in seconds.",
-    description:
-      "WIL gives every item in your warehouse a precise, live location — accurate to 5cm. Forklifts navigate turn-by-turn to the item. Workers search on mobile and go straight there. No more roaming, no more guessing.",
-    detections: [
-      "5cm item location accuracy across any warehouse size",
-      "Turn-by-turn directions to any item on a screen in the forklift",
-      "Auto-links item weight via camera — no manual entry",
-      "1-week ERP integration: SAP, Oracle, Tally, or standalone",
-      "Works across shifts and teams with no retraining",
-      "Cycle counts done on mobile — results immediate",
-    ],
-    setup: "First use case live in 3 weeks",
-    cost: "One-time setup + low AMC",
-    result: "Up to 70% faster stock retrieval in month one",
-    caseStudy:
-      "100,000+ heavy raw materials across 20,000 sq ft+ multi-aisle warehouse. Stock audits took 2–3 days monthly. After WIL: retrieval in seconds, forklift idle time down 40%.",
-    industry: "Packaging Industry",
-    images: [
-      "/assets/products/wil/warehouse.jpeg",
-      "/assets/products/wil/forklift-ai-system.jpeg",
-      "/assets/products/wil/side-view.jpeg",
-      "/assets/products/wil/forklift-ai-system-3.jpeg",
-    ],
-  },
-  {
     id: "digital-twin",
     icon: GitBranch,
     name: "Digital Twin",
@@ -107,12 +77,6 @@ const vigilClips = [
   { id: "helmet",       title: "Helmet Detection",            desc: "Every worker in frame checked for a helmet near heavy machinery. Violation flagged the instant it happens." },
   { id: "fire",         title: "Fire Detection",              desc: "Early flame flagged straight from camera footage, even amid sparks, glare and steam. Alert escalates as fire spreads." },
   { id: "extinguisher", title: "No Fire Extinguisher Present", desc: "Designated mount points checked continuously. An empty mount is flagged before it is needed." },
-  { id: "passageway",   title: "Passageway Blocked",          desc: "Aisles and emergency passageways checked against a clear baseline. Stock or debris in the way is flagged." },
-  { id: "gloves",       title: "Safety Gloves Detection",     desc: "Glove compliance checked at the workstation during manual handling. Missing gloves raise an instant alert." },
-  { id: "vest",         title: "Safety Vest Detection",       desc: "High-visibility vest compliance across the monitored zone, without manual patrolling." },
-  { id: "gauge",        title: "Pressure Gauge Monitoring",   desc: "The gauge dial is read from the camera feed. Out-of-range readings are flagged before they become failures." },
-  { id: "parking",      title: "No Parking Zone",             desc: "Marked no-parking zones watched round the clock. A vehicle stopping in the zone is flagged right away." },
-  { id: "welding",      title: "Welding Spark Detection",     desc: "Welding sparks tracked live from the camera feed. Sparks spraying beyond the work zone raise an instant alert." },
 ];
 
 /* Per-clip poster/video framing for non-16:9 sources (gauge is portrait). */
@@ -237,28 +201,16 @@ const corrugatedModules = [
     line: "Every board counted at the stacker. Uptime, stoppages and wastage logged live.",
   },
   {
-    id: "print",
-    name: "Print Line Count & OEE",
-    module: "VIGIL Productivity",
-    line: "Every print counted, missing prints flagged, OEE tracked against the plan.",
-  },
-  {
     id: "bundle",
-    name: "Bundle Quality",
-    module: "Before dispatch",
+    name: "Productivity Tracking",
+    module: "Bundling, before dispatch",
     line: "Boxes in every bundle counted. A short or misaligned bundle sets off the hooter and light.",
   },
   {
     id: "fpa",
-    name: "First Pass Approval (FPA)",
+    name: "Print Quality Check",
     module: "Print QC station",
     line: "The first box is checked against the artwork at mm level. A pass releases the run.",
-  },
-  {
-    id: "hmi",
-    name: "HMI OCR",
-    module: "Any machine screen",
-    line: "Machine screen values read and logged automatically, e.g. reel use on a corrugator.",
   },
 ];
 
@@ -336,7 +288,7 @@ function CorrugatedSection() {
         </p>
       </div>
 
-      {/* 5 clips: 3 + 2 centred on desktop */}
+      {/* 3 clips: one row on desktop */}
       <div className="flex flex-wrap justify-center gap-5 lg:gap-6">
         {corrugatedModules.map((m) => (
           <div
@@ -611,7 +563,7 @@ export default function Products() {
                 transition={{ duration: 0.6, ease: EASE }}
               >
                 <div className="eyebrow max-w-full whitespace-normal sm:whitespace-nowrap">
-                  Three products. One platform.
+                  Two products. One platform.
                 </div>
                 <h1 className="section-title">
                   Every factory problem.

@@ -6,7 +6,7 @@ import { useEffect } from "react";
 const sections = [
   {
     title: "1. Introduction",
-    content: `Autonex AI Pvt. Ltd. ("Autonex AI", "we", "us", or "our") is committed to protecting your privacy and the privacy of your organisation's operational data. This Privacy Policy explains how we collect, use, disclose, and safeguard information when you use our industrial AI products and services, including V.I.G.I.L, WIL, and Digital Twin (collectively, "Services").
+    content: `Autonex AI Pvt. Ltd. ("Autonex AI", "we", "us", or "our") is committed to protecting your privacy and the privacy of your organisation's operational data. This Privacy Policy explains how we collect, use, disclose, and safeguard information when you use our industrial AI products and services, including V.I.G.I.L and Digital Twin (collectively, "Services").
 
 By using our Services, you agree to the collection and use of information in accordance with this Policy. If you do not agree, please discontinue use of the Services.`,
   },

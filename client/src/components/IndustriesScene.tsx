@@ -14,8 +14,8 @@ const industries = [
     name: "Corrugated Packaging",
     features: [
       "Board & print line counts, uptime and OEE",
-      "Bundle Quality: every bundle counted before dispatch",
-      "FPA: first box checked against the artwork",
+      "Productivity tracking: every bundle counted",
+      "Print quality check against the artwork",
     ],
   },
   {
@@ -67,9 +67,9 @@ const industries = [
     icon: Factory,
     name: "Textile Industry",
     features: [
-      "5 cm item location accuracy",
-      "Turn-by-turn forklift navigation",
-      "1-week ERP integration",
+      "Machine running, idle or stopped",
+      "Production count & slowdown alerts",
+      "PPE & safety compliance",
     ],
   },
 ];

@@ -21,15 +21,6 @@ const results = [
     product:     "Digital Twin",
     industry:    "Automotive OEM",
   },
-  {
-    metric:      "– 70%",
-    suffix:      "%",
-    countTo:     70,
-    label:       "Stock Retrieval Time",
-    description: "Any item found in seconds. Forklift idle time dropped 40% in month one.",
-    product:     "WIL",
-    industry:    "Packaging",
-  },
 ];
 
 const testimonials = [
@@ -129,7 +120,7 @@ export default function ProofSection() {
           @media (prefers-reduced-motion: reduce) { .pv-card:hover { transform: none; } }
         `}</style>
 
-        <div ref={gridRef} className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+        <div ref={gridRef} className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
           {results.map((r, i) => (
             <div key={i} ref={el => { wrapRefs.current[i] = el; }} className="h-full">
               <div

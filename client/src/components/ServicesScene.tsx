@@ -2,7 +2,7 @@ import { useRef, useState, useCallback, useEffect } from "react";
 import { gsap } from "@/lib/gsap";
 import { ScrollTrigger } from "@/lib/gsap";
 import { getLenis } from "@/lib/lenis";
-import { CheckCircle2, Zap, ShieldCheck, MapPin, GitBranch } from "lucide-react";
+import { CheckCircle2, Zap, ShieldCheck, GitBranch } from "lucide-react";
 
 // ─── Product data ─────────────────────────────────────────────────────────────
 const PRODUCTS = [
@@ -30,31 +30,8 @@ const PRODUCTS = [
     result: "50% fewer incidents in month one (crane-zone deployment)",
   },
   {
-    id:       "wil",
-    step:     "02",
-    icon:     MapPin,
-    name:     "WIL",
-    fullName: "Warehouse Intelligence & Logistics",
-    color:    "#163791",
-    accuracy: "5cm location accuracy",
-    headline: "Navigation Maps. But for your warehouse.\nAt 5cm accuracy.",
-    tagline:  "No more hunting by memory. Search any reel, location on screen in seconds, forklift navigated straight to it.",
-    subtext:  "",
-    video:    "/videos/wil.mp4",
-    quickWin: "First use case live in 3 weeks",
-    features: [
-      "No more hunting by memory. Search any reel, location on screen in seconds.",
-      "Location updates on every pick & drop. Map syncs the instant your forklift moves.",
-      "ERP updated automatically. Job card, weighment & location logged after every run.",
-      "QR tagged on inward. 1-week ERP integration (SAP, Oracle, Tally).",
-      "Works across shifts & teams without retraining",
-      "Cycle counts in minutes, not days",
-    ],
-    result: "Up to 70% faster stock retrieval in month one (packaging warehouse)",
-  },
-  {
     id:       "twin",
-    step:     "03",
+    step:     "02",
     icon:     GitBranch,
     name:     "Digital Twin",
     fullName: "Patent-published simulation engine. Finds hidden capacity.",
@@ -441,7 +418,7 @@ export default function ServicesScene() {
           <span>Our Products</span>
         </div>
         <h2 className="section-title">
-          Three products.<br />
+          Two products.<br />
           <span>One platform.</span>
         </h2>
       </div>
